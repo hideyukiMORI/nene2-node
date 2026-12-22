@@ -13,7 +13,10 @@ export function createVersionConflictHandler(
     status: 409,
     detailFromError: (error) => error.message,
     extensionsFromError: (error) => {
-      const conflict = error as VersionConflictError;
+      if (!(error instanceof VersionConflictError)) {
+        return {};
+      }
+      const conflict = error;
       return {
         resource: conflict.resourceLabel,
         resourceId: conflict.resourceId,
