@@ -8,7 +8,7 @@ Prevent duplicate processing from network retries or double-clicks using an `Ide
 
 ## Framework middleware
 
-The nene2-framework includes `idempotencyMiddleware` — the recommended approach:
+The framework includes `idempotencyMiddleware` — the recommended approach:
 
 ```ts
 import {
@@ -149,12 +149,12 @@ app.post('/payments', async (c) => {
 
 ## Key recommendations
 
-| Practice               | Reason                                                                                                  |
-| ---------------------- | ------------------------------------------------------------------------------------------------------- |
-| Use UUID v4 for keys   | Prevents guessable keys that could be used to probe other users' operations                             |
-| TTL 24 hours           | Balance retry window vs storage cost                                                                    |
-| Key is per-user scoped | Store `(user_id, idempotency_key)` if keys could collide across users (the middleware scopes by caller) |
-| Body hash check        | Verify the request body matches the original before replaying (the middleware does this by default)     |
+| Practice             | Reason                                                                                                  |
+| -------------------- | ------------------------------------------------------------------------------------------------------- |
+| Use UUID v4 for keys | Prevents guessable keys that could be used to probe other users' operations                             |
+| TTL 24 hours         | Balance retry window vs storage cost                                                                    |
+| Scope keys per user  | Store `(user_id, idempotency_key)` if keys could collide across users (the middleware scopes by caller) |
+| Body hash check      | Verify the request body matches the original before replaying (the middleware does this by default)     |
 
 ## Framework features used
 

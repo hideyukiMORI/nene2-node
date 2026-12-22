@@ -1,6 +1,6 @@
 # Production error disclosure
 
-Controls what clients see when `NENE2_NODE_APP_ENV=production` and `NENE2_NODE_APP_DEBUG=false`.
+This page describes what clients see when `NENE2_NODE_APP_ENV=production` and `NENE2_NODE_APP_DEBUG=false`.
 
 ## Problem Details
 

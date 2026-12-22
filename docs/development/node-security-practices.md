@@ -14,11 +14,11 @@ Never use `Math.random()` for security-sensitive values.
 
 ## HTTP client (`fetch`)
 
-`FetchMcpHttpClient` accepts arbitrary `baseUrl` — **callers** must:
+`FetchMcpHttpClient` accepts an arbitrary `baseUrl` — **callers** must:
 
 - Allowlist target hosts (no user-controlled URL passthrough).
 - Use HTTPS in production.
-- Avoid SSRF to metadata endpoints (`169.254.169.254`, `localhost` unless intended). `checkUrlSafety()` / `assertSafeUrl()` reject private, loopback, link-local, shared (`100.64.0.0/10`), multicast and reserved targets, including IPv4 embedded in IPv6 (NAT64, 6to4, mapped); `checkUrlSafetyAsync()` can also check the resolved addresses.
+- Avoid SSRF to metadata endpoints (`169.254.169.254`) and to `localhost` (unless intended). `checkUrlSafety()` / `assertSafeUrl()` reject private, loopback, link-local, shared (`100.64.0.0/10`), multicast and reserved targets, including IPv4 embedded in IPv6 (NAT64, 6to4, mapped); `checkUrlSafetyAsync()` can also check the resolved addresses.
 
 ## Logging
 
@@ -27,7 +27,7 @@ Never use `Math.random()` for security-sensitive values.
 
 ## Input hardening
 
-- Reject unknown JSON fields at handler boundary when mass-assignment is a risk.
+- Reject unknown JSON fields at the handler boundary when mass-assignment is a risk.
 - `parsePaginationQuery` rejects `limit` above 100 (configurable with `maxLimit`) with a 422 — apply the same bound to new list endpoints.
 - Avoid `Object.assign` from raw `req` JSON into domain entities.
 
@@ -43,7 +43,7 @@ Do not merge unvalidated user objects into prototypes or global objects. Prefer 
 
 ## Environment leaks
 
-- Read `process.env` once at startup into a typed settings object (as `loadAppSettings()` does) instead of throughout your code.
+- Read `process.env` once at startup into a typed settings object (as `loadAppSettings()` does) instead of reading it throughout your code.
 - Tests inject env via `loadAppSettings({ ... })` — never commit `.env`.
 - Make sure your CI does not print secrets in logs.
 

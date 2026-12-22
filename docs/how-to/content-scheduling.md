@@ -4,7 +4,7 @@ category: product
 
 # Content Scheduling (publish_at + State Machine)
 
-Schedule content to auto-publish at a future datetime. Status transitions: `draft → scheduled → published → archived`. A cron-triggered endpoint flips due articles.
+Schedule content to auto-publish at a future datetime. Status transitions: `draft → scheduled → published → archived`. A cron-triggered endpoint publishes the articles that are due.
 
 ## Schema
 

@@ -139,7 +139,7 @@ Parsing rules:
 
 - Booleans are `true` for `1` or `true` (any case); any other non-empty value is `false`.
 - Lists are comma-separated; entries are trimmed and empty entries dropped.
-- Positive integers fall back to the default when the value is not a positive integer.
+- Positive-integer settings fall back to the default when the value is not a positive integer.
 
 ### `AppSettings`
 

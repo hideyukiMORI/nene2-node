@@ -275,7 +275,7 @@ export function registerBookRoutes(app: Nene2App['app'], deps: BookRoutesDeps): 
 Notes:
 
 - `Nene2App['app']` is the type of the Hono app that `createApp()` returns. Using it avoids importing `hono` yourself; `@hono/node-server` 2.x can install a different major version of `hono` at the top of `node_modules` than the one the framework uses, and the two `Hono` types are not interchangeable.
-- `parsePaginationQuery()` reads `limit` (default 20, max 100) and `offset` (default 0) and throws a `422` for anything else.
+- `parsePaginationQuery()` reads `limit` (default 20, max 100) and `offset` (default 0) and throws a `422` for invalid values.
 - A non-numeric id such as `/books/abc` is treated as "not found" rather than a validation error.
 
 ## Wiring it together

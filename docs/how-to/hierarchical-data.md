@@ -4,7 +4,7 @@ category: database
 
 # Hierarchical Data (Self-Referential FK + Materialized Path)
 
-Store a tree (categories, org charts, nested comments) in a single SQL table using a self-referential `parent_id` FK and a **materialized path** (`/1/3/7/`) for O(1) subtree queries.
+Store a tree (categories, org charts, nested comments) in a single SQL table using a self-referential `parent_id` FK and a **materialized path** (`/1/3/7/`) for single-query subtree lookups.
 
 ## Schema
 
@@ -111,7 +111,7 @@ async delete(id: number): Promise<void> {
 
 ## Move subtree (re-parent)
 
-A move rewrites the path and depth of every descendant. Reject a missing parent and a move under the node's own subtree (which would create a cycle), and run the whole move in one transaction:
+A move rewrites the path and depth of every descendant. Reject a missing parent and a move into the node's own subtree (which would create a cycle), and run the whole move in one transaction:
 
 ```ts
 async move(id: number, newParentId: number | null): Promise<void> {

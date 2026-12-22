@@ -59,7 +59,7 @@ The listen port is whatever you pass to `serve()`; `createApp()` does not read a
 
 `createApp()` is **async** — when `NENE2_NODE_DATABASE_URL` is set it connects to the database, creates the example `notes` and `tags` tables if they do not exist (this happens even when the example routes are disabled), and registers the database health check.
 
-**Example routes:** `/examples/notes` and `/examples/tags` require Bearer JWT and scope rows to JWT `sub` when examples are enabled. Examples are **enabled by default** unless `NENE2_NODE_APP_ENV=production`; turn them off explicitly with `NENE2_NODE_INCLUDE_EXAMPLES=false` or `createApp({ includeExamples: false })` in any deployed environment — see [production-deployment.md](../development/production-deployment.md).
+**Example routes:** `/examples/notes` and `/examples/tags` require a Bearer JWT and scope rows to the JWT `sub` when examples are enabled. Examples are **enabled by default** unless `NENE2_NODE_APP_ENV=production`; turn them off explicitly with `NENE2_NODE_INCLUDE_EXAMPLES=false` or `createApp({ includeExamples: false })` in any deployed environment — see [production-deployment.md](../development/production-deployment.md).
 
 **App-owned tables:** reuse the same pool via `nene2.database.queryExecutor` (do not call `createDatabaseRuntime()` again with the same URL):
 
@@ -83,7 +83,7 @@ const nene2 = await createApp({
 });
 ```
 
-**Production schema:** use your own migration tool for business tables — see [database-migrations.md](../development/database-migrations.md). Example bootstrap is not a migrator.
+**Production schema:** use your own migration tool for business tables — see [database-migrations.md](../development/database-migrations.md). The example bootstrap is not a migrator.
 
 ## References
 

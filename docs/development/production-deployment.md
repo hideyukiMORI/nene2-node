@@ -1,6 +1,6 @@
 # Production deployment checklist
 
-Use this checklist when moving from local development and tests to a real Node deployment. Complements [middleware-pipeline.md](middleware-pipeline.md) and [environment-variables.md](environment-variables.md).
+Use this checklist when moving from local development and tests to a real Node deployment. It complements [middleware-pipeline.md](middleware-pipeline.md) and [environment-variables.md](environment-variables.md).
 
 ## Before go-live
 
@@ -12,10 +12,10 @@ Use this checklist when moving from local development and tests to a real Node d
 | **CORS**            | `NENE2_NODE_CORS_ORIGINS` is an explicit comma-separated list — `*` is rejected at startup                                                                                                   |
 | **Throttle**        | `NENE2_NODE_THROTTLE_LIMIT` uses an in-memory, per-process store. With several processes or instances, use a shared store (below) or an edge rate limit                                      |
 | **Client IP**       | The default throttle key is the first `X-Forwarded-For` entry: run behind a proxy that sets it, or every client shares one bucket                                                            |
-| **Body size**       | `NENE2_NODE_REQUEST_MAX_BODY_BYTES` matches largest OpenAPI request body                                                                                                                     |
-| **Database**        | `NENE2_NODE_DATABASE_URL` points to SQLite file, MySQL, or PostgreSQL; health check enabled when URL set. The example `notes`/`tags` tables are created in that database                     |
+| **Body size**       | `NENE2_NODE_REQUEST_MAX_BODY_BYTES` matches the largest OpenAPI request body                                                                                                                 |
+| **Database**        | `NENE2_NODE_DATABASE_URL` points to a SQLite file, MySQL, or PostgreSQL; the health check is enabled when the URL is set. The example `notes`/`tags` tables are created in that database     |
 | **Examples**        | `NENE2_NODE_INCLUDE_EXAMPLES` unset or `false` (the production default)                                                                                                                      |
-| **Shutdown**        | `registerProcessShutdown(shutdown)` in production entrypoint                                                                                                                                 |
+| **Shutdown**        | `registerProcessShutdown(shutdown)` in the production entrypoint                                                                                                                             |
 | **Logging**         | Request logging is on by default; ship the JSON lines to your aggregator; tune exclude paths. Unhandled errors are not logged with debug off — log in your code                              |
 | **Problem Details** | `PROBLEM_DETAILS_BASE_URL` matches your public problem URI namespace                                                                                                                         |
 
@@ -62,7 +62,7 @@ For horizontal scale, use `RedisRateLimitStorage` (ships with the package; needs
 
 ## Health endpoints
 
-- `/health` — public; may return **503** when database check fails (degraded).
+- `/health` — public; may return **503** when the database check fails (degraded).
 - `/machine/health` — requires API key (`X-NENE2-API-Key`); use for orchestrators only.
 
 ## References

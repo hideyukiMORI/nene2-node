@@ -305,7 +305,7 @@ Returns a strong ETag: the SHA-256 hex digest of `content` in double quotes.
 function checkNotModified(c: Context, etag: string, lastModified?: string): Response | null;
 ```
 
-For conditional `GET`. Returns a `304` response (no body, `ETag` header set) when the client copy is
+For conditional `GET`. Returns a `304` response (no body, `ETag` header set) when the client's copy is
 current, or `null` when you should send the full response.
 
 - When `If-None-Match` is present, only it is used: a match with `etag` or `*` gives `304`. Weak

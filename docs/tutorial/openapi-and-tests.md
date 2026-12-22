@@ -178,7 +178,7 @@ A few choices worth noting:
 
 - `Book` and `BookList` use `additionalProperties: false`, so adding a field to the JSON without documenting it fails the tests.
 - Error responses use `application/problem+json` and share two components, `Problem` and `ValidationProblem`.
-- Every status code the code can return for an operation is listed. The tests below fail on any status that is not.
+- Every status code that the application can return for an operation is listed. The tests below fail on any status that is not listed.
 
 ## Install the test tools
 

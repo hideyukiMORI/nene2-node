@@ -22,7 +22,7 @@ const rows = await reader?.fetchAll('SELECT id, name FROM products ORDER BY id L
 
 ## Friction
 
-- Framework does not auto-route — apps must choose executor per query.
+- The framework does not auto-route — apps must choose an executor per query.
 - Replication lag is yours to handle: read-your-own-writes flows should read from `queryExecutor`.
-- Mismatched backend between primary and read URL throws at boot.
+- A backend mismatch between the primary URL and the read URL throws at boot.
 - The read pool is not covered by the `database` health check (it probes the primary only).

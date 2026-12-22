@@ -27,7 +27,7 @@ Treat these as frozen.
 
 ## Experimental
 
-Surface whose API shape may still adjust; iterate freely until promoted. Most
+APIs whose shape may still change; they can be iterated on freely until promoted. Most
 helpers added in 0.1.26 were **promoted to Stable in 0.2.0** — they shipped
 unchanged across the 0.1.26 → 0.2.0 cycle and are fully tested. What remains
 Experimental:
@@ -41,7 +41,7 @@ The distributed-lock **cluster** (`createLockManager`, `InMemoryLockStorage`,
 was promoted to **Stable**: implementing `RedisLockStorage` validated the
 `LockStorage` contract on a second backend and drove it to an **atomic
 `putIfAbsent`** acquire (safe cross-instance mutual exclusion). `RedisLockStorage`
-itself is the newly-added adapter and stays Experimental for one release cycle.
+itself is the newly added adapter and stays Experimental for one release cycle.
 
 ### HTTP — JSON body parsing
 

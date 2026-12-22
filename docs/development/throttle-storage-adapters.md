@@ -1,6 +1,6 @@
 # Throttle storage adapters
 
-`throttleMiddleware(problems, options)` accepts a `RateLimitStorage` implementation in `options.storage`. Default is in-memory (single process).
+`throttleMiddleware(problems, options)` accepts a `RateLimitStorage` implementation in `options.storage`. The default is in-memory (single process).
 
 ## Throttle from `createApp()` vs your own
 
@@ -46,7 +46,7 @@ app.use('*', throttleMiddleware(problems, { limit: 100, windowSeconds: 60, stora
 
 Each key is a small JSON file, updated by read-then-write **without a lock**. Concurrent requests from several worker processes can overwrite each other's increments, so counts under load are lower than the real request count — treat the limit as approximate. Old files are not cleaned up. For a strict shared limit, use Redis.
 
-`storage.hit()` may return a `Promise` — `throttleMiddleware` awaits automatically.
+`storage.hit()` may return a `Promise` — `throttleMiddleware` awaits it automatically.
 
 ## Redis (`RedisRateLimitStorage`)
 

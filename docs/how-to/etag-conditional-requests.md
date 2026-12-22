@@ -132,5 +132,5 @@ checkPreconditions(c, problems, etag, { require: false }); // null when header a
 
 `parseIfMatchVersion` (optimistic concurrency) handles **numeric entity
 versions** (`If-Match: "5"`). The helpers here handle **content-hash ETags** for
-HTTP caching and precondition writes. Use whichever matches your resource's
+HTTP caching and conditional writes. Use whichever matches your resource's
 concurrency model — they are complementary.

@@ -4,7 +4,7 @@ category: auth
 
 # TOTP Two-Factor Authentication (RFC 6238)
 
-Google Authenticator–compatible TOTP with secret generation, code verification, replay-attack prevention via used time-step table, and brute-force lockout.
+Google Authenticator–compatible TOTP with secret generation, code verification, replay-attack prevention via a table of used time steps, and brute-force lockout.
 
 ## Endpoints
 
@@ -231,7 +231,7 @@ const { app } = await createApp({
 
 ## Secret generation
 
-Generate a 20-byte random secret and encode as Base32:
+Generate a 20-byte random secret and encode it as Base32:
 
 ```ts
 import { randomBytes } from 'node:crypto';
@@ -242,7 +242,7 @@ function generateSecret(): string {
 }
 ```
 
-Return the secret and a `otpauth://` URI for QR code display:
+Return the secret and an `otpauth://` URI for QR code display:
 
 ```ts
 const secret = generateSecret();

@@ -4,7 +4,7 @@ category: product
 
 # Content Relations (Typed M:N Self-Referential Links)
 
-Link articles to each other with typed, directed edges. Symmetric types (e.g., `related`) insert both directions automatically; asymmetric types (e.g., `sequel`/`prequel`) have explicit inverses.
+Link articles to each other with typed, directed edges. Every link is stored in both directions automatically: symmetric types (e.g., `related`) use the same type for the reverse edge, and asymmetric types (e.g., `sequel`/`prequel`) use their explicit inverse.
 
 ## Schema
 

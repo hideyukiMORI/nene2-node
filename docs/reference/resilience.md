@@ -1,7 +1,7 @@
 # Resilience and concurrency
 
 A circuit breaker for calls to unreliable dependencies, and a leased lock with owner checks and
-expiry, with in-memory and Redis storage.
+expiry; the lock comes with in-memory and Redis storage.
 
 ## Circuit breaker
 
@@ -67,7 +67,7 @@ class CircuitOpenError extends Error {
 ```
 
 Thrown by `execute()` when the call is not allowed. Message `Circuit is open`. `openUntil` is when a
-trial call becomes allowed; when the rejection is because a trial call is already running, this time
+trial call becomes allowed; if the call is rejected because a trial call is already running, this time
 may be in the past.
 
 `CircuitOpenError` is not a `DomainError` and has no default handler, so inside `createApp()` it

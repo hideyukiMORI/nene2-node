@@ -81,7 +81,7 @@ const refund = createCircuitBreaker(); // refund outage must not block charges
 
 ## In-memory vs shared state
 
-This breaker keeps state **in-process**. node runs one long-lived process, so —
+This breaker keeps state **in-process**. Node runs one long-lived process, so —
 unlike PHP-FPM — there is no per-worker state loss to design around. For
 multi-instance deployments, each instance trips independently. The breaker has
 no storage adapter; if trip state must be shared across nodes, build your own
@@ -96,4 +96,4 @@ sufficient for most APIs and for protecting a process-local dependency client.
 | Skip half-open                                                 | open → closed with no probe; flapping           |
 | Return 200 when open                                           | Callers think the call succeeded; errors hidden |
 | Omit `open_until` in the 503                                   | Clients retry immediately (thundering herd)     |
-| Treat a thrown `CircuitOpenError` as a real downstream failure | Double-counts; mask the open state instead      |
+| Treat a thrown `CircuitOpenError` as a real downstream failure | Double-counts failures and masks the open state |

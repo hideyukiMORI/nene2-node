@@ -90,7 +90,7 @@ When `NENE2_NODE_APP_DEBUG=true` (the default outside production), unexpected er
 
 ## 404 routing
 
-`app.notFound` runs for unknown paths — **not** the same as domain not-found:
+`app.notFound` runs for unknown paths — this is **not** the same as a domain not-found error:
 
 | Source         | Trigger                                                                              | `type`      | Typical detail                          |
 | -------------- | ------------------------------------------------------------------------------------ | ----------- | --------------------------------------- |
