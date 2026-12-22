@@ -81,7 +81,7 @@ app.get('/products/:id', async (c) => {
 });
 ```
 
-## Write-through invalidation
+## Invalidation on write
 
 Invalidate the cache after a write — do not update it (the next GET will repopulate it):
 

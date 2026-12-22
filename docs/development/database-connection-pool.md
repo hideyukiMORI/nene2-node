@@ -19,7 +19,7 @@ These variables are read from `process.env` when the pool is created, not throug
 `createApp()` opens **one** pool for the example note/tag repositories and the database health check. Business apps should do one of the following:
 
 1. Call **`await createApp()`** (preferred) and use `nene2.database.queryExecutor` for custom repositories, **or**
-2. Call `createDatabaseRuntime(url)` once and pass repositories into `createApp()` **without** setting `NENE2_NODE_DATABASE_URL` (advanced).
+2. Call `createDatabaseRuntime(url)` once and pass its `executor` to your own repositories, **without** setting `NENE2_NODE_DATABASE_URL` (advanced).
 
 ```typescript
 import { createApp } from '@hideyukimori/nene2-framework';

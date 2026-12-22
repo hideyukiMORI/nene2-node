@@ -60,7 +60,7 @@ View-share (file_shares.can_edit = 0) or public file
   → GET only
 ```
 
-### Existence-privacy (GET → 404, mutations → 403)
+### Existence-privacy (no access → 404, view-only access → 403 on mutations)
 
 Other users' private files return **404** — not 403 — on GET. Returning 403 confirms the file exists, enabling ID enumeration.
 

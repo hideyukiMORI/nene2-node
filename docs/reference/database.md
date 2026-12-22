@@ -267,7 +267,7 @@ class PostgresQueryExecutor implements DatabaseQueryExecutor {
 - `?` placeholders are converted with [`translateQuestionPlaceholders()`](#translatequestionplaceholders).
 - `execute()` returns `rowCount` (`0` when the driver gives none).
 - `insert()` appends ` RETURNING id` unless the SQL already contains `RETURNING`, so the table needs an
-  `id` column, or your SQL must have its own `RETURNING id`.
+  `id` column, or your SQL must have its own `RETURNING` clause that returns a column named `id`.
 - `lastInsertId()` returns the id from the last `insert()`, or runs `SELECT lastval()` when there was
   none.
 - `close()` ends the pool only for executors created with `fromPool()`.
@@ -333,7 +333,7 @@ async function searchProducts(db: DatabaseQueryExecutor, input: string) {
 }
 ```
 
-The `||` concatenation works in SQLite and PostgreSQL; on MySQL use `CONCAT('%', ?, '%')`. See
+The `||` concatenation works in SQLite and PostgreSQL; on MySQL use `CONCAT('%', ?, '%')` and an escape character other than the backslash. See
 [SQL injection defence](../how-to/sql-injection-defence.md).
 
 ## Timestamps

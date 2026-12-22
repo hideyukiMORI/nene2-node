@@ -238,7 +238,7 @@ import { randomBytes } from 'node:crypto';
 
 function generateSecret(): string {
   const bytes = randomBytes(20);
-  return base32Encode(bytes); // → e.g. "JBSWY3DPEHPK3PXP"
+  return base32Encode(bytes); // → e.g. "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
 }
 ```
 

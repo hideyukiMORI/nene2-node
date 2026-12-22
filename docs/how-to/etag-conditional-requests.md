@@ -76,7 +76,7 @@ import { utcNowIso } from '@hideyukimori/nene2-framework';
 const lastModified = utcNowIso(); // 2026-05-21T12:00:00Z ✅
 ```
 
-The RFC 1123 `Sat, 21 May 2026 12:00:00 GMT` format sorts incorrectly — do not
+The RFC 1123 `Thu, 21 May 2026 12:00:00 GMT` format sorts incorrectly — do not
 use it with this helper.
 
 Be aware that RFC 9110 defines `Last-Modified` / `If-Modified-Since` as that

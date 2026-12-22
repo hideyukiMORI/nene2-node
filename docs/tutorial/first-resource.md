@@ -190,7 +190,7 @@ export function validateCreateBookBody(body: Record<string, unknown>): CreateBoo
 }
 ```
 
-`validateTextField()` counts Unicode code points, rejects null bytes, and adds errors with the codes `invalid_type`, `required`, `too_short` or `too_long`. For nested objects and arrays, see `scope()` in [Nested JSON validation](../how-to/nested-json-validation.md).
+`validateTextField()` counts Unicode code points, rejects null bytes, and adds errors with the codes `invalid_type`, `null_byte`, `required`, `too_short` or `too_long`. For nested objects and arrays, see `scope()` in [Nested JSON validation](../how-to/nested-json-validation.md).
 
 ## Reading the JSON body
 
