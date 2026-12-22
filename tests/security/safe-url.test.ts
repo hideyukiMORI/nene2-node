@@ -105,6 +105,11 @@ describe('isPrivateIp', () => {
     expect(isPrivateIp('::1')).toBe(true);
     expect(isPrivateIp('fe80::1')).toBe(true);
     expect(isPrivateIp('2606:4700:4700::1111')).toBe(false);
+    expect(isPrivateIp('127.0.0.01')).toBe(true);
+    expect(isPrivateIp('0177.0.0.1')).toBe(true);
+    expect(isPrivateIp('127.1')).toBe(true);
+    expect(isPrivateIp('8.8.8.8')).toBe(false);
+    expect(isPrivateIp('example.com')).toBe(false);
   });
 });
 
@@ -168,6 +173,12 @@ describe('checkUrlSafety — non-public ranges and embedded IPv4 (#199)', () => 
     'http://[fe90::1]/',
     'http://[ff02::1]/',
     'http://[2001:db8::1]/',
+    'http://localhost./',
+    'http://LOCALHOST./',
+    'http://foo.localhost./',
+    'http://[::ffff:0:7f00:1]/',
+    'http://[2001:0:4136:e378:8000:63bf:3fff:fdd2]/',
+    'http://[100::1]/',
   ])('blocks %s', (url) => {
     expect(checkUrlSafety(url)).toEqual({ safe: false, reason: 'blocked_host' });
   });
@@ -180,6 +191,7 @@ describe('checkUrlSafety — non-public ranges and embedded IPv4 (#199)', () => 
     'http://[64:ff9b::5db8:d822]/',
     'http://[2002:5db8:d822::1]/',
     'http://[2606:4700:4700::1111]/',
+    'http://example.com./',
   ])('allows public %s', (url) => {
     expect(checkUrlSafety(url).safe).toBe(true);
   });

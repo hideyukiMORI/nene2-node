@@ -118,10 +118,15 @@ function isPrivateIpv6(raw: string): boolean {
   if (g0 === 0 && g1 === 0 && g2 === 0 && g3 === 0 && g4 === 0 && g5 === 0xffff) {
     return isPrivateIpv4(ipv4FromGroups(g6, g7)); // IPv4-mapped ::ffff:a.b.c.d
   }
+  if (g0 === 0 && g1 === 0 && g2 === 0 && g3 === 0 && g4 === 0xffff && g5 === 0) {
+    return isPrivateIpv4(ipv4FromGroups(g6, g7)); // IPv4-translated ::ffff:0:a.b.c.d (SIIT)
+  }
   if (g0 === 0x64 && g1 === 0xff9b && g2 === 0 && g3 === 0 && g4 === 0 && g5 === 0) {
     return isPrivateIpv4(ipv4FromGroups(g6, g7)); // NAT64 well-known prefix 64:ff9b::/96
   }
   if (g0 === 0x64 && g1 === 0xff9b && g2 === 1) return true; // 64:ff9b:1::/48 local-use NAT64
+  if (g0 === 0x2001 && g1 === 0) return true; // 2001::/32 Teredo (embeds an obfuscated IPv4)
+  if (g0 === 0x100 && g1 === 0 && g2 === 0 && g3 === 0) return true; // 100::/64 discard
   if (g0 === 0x2002) return isPrivateIpv4(ipv4FromGroups(g1, g2)); // 6to4 2002::/16
   if ((g0 & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
   if ((g0 & 0xfe00) === 0xfc00) return true; // fc00::/7 unique-local
@@ -131,7 +136,8 @@ function isPrivateIpv6(raw: string): boolean {
 }
 
 /**
- * True when `ip` (IPv4 or IPv6 literal) is not a public unicast address: loopback, private,
+ * True when `ip` (IPv4 or IPv6 literal, including legacy IPv4 forms such as `0177.0.0.1` or
+ * `127.1`) is not a public unicast address: loopback, private,
  * link-local, unspecified, shared (CGNAT), multicast or reserved — including IPv4 embedded in
  * IPv6 (mapped, compatible, NAT64 and 6to4 forms).
  */
@@ -139,12 +145,24 @@ export function isPrivateIp(ip: string): boolean {
   const kind = isIP(ip);
   if (kind === 4) return isPrivateIpv4(ip);
   if (kind === 6) return isPrivateIpv6(ip);
-  const v4 = normaliseIpv4(ip);
+  const v4 = normaliseIpv4(ip) ?? canonicalIpv4(ip);
   return v4 !== null ? isPrivateIpv4(v4) : false;
 }
 
+/** Canonical dotted IPv4 for legacy forms the URL parser accepts (octal, short `127.1`), else null. */
+function canonicalIpv4(raw: string): string | null {
+  if (!/^[0-9a-fx.]+$/i.test(raw)) return null;
+  try {
+    const host = new URL(`http://${raw}/`).hostname;
+    return isIP(host) === 4 ? host : null;
+  } catch {
+    return null;
+  }
+}
+
 function isBlockedHost(host: string): boolean {
-  const lower = host.toLowerCase();
+  // A trailing dot (`localhost.`) is the same name in DNS; URL parsing keeps it.
+  const lower = host.toLowerCase().replace(/\.+$/, '');
   if (lower === 'localhost' || lower.endsWith('.localhost')) {
     return true;
   }

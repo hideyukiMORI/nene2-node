@@ -4,6 +4,8 @@ import { runTransaction } from '../../src/database/run-transaction.js';
 import { openSqliteDatabase } from '../../src/database/open-sqlite-database.js';
 import { SqliteTransactionManager } from '../../src/database/sqlite-transaction-manager.js';
 import { TransactionAbortedError } from '../../src/error/transaction-aborted-error.js';
+import { ValidationError } from '../../src/validation/validation-error.js';
+import { ValidationException } from '../../src/validation/validation-exception.js';
 
 describe('runTransaction', () => {
   it('wraps callback errors as TransactionAbortedError', async () => {
@@ -36,6 +38,18 @@ describe('runTransaction', () => {
         throw own;
       }),
     ).rejects.toBe(own);
+  });
+
+  it('passes ValidationException through so the 422 field errors are kept', async () => {
+    const manager = new SqliteTransactionManager(openSqliteDatabase(':memory:'));
+    const invalid = new ValidationException([
+      new ValidationError('qty', 'Must be positive.', 'min'),
+    ]);
+    await expect(
+      runTransaction(manager, () => {
+        throw invalid;
+      }),
+    ).rejects.toBe(invalid);
   });
 
   it('commits successful work', async () => {

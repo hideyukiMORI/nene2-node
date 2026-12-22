@@ -22,7 +22,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
   192.0.0.0/24, 198.18.0.0/15, multicast and reserved IPv4, IPv4-compatible IPv6 (`::a.b.c.d`),
   NAT64 (`64:ff9b::/96`, `64:ff9b:1::/48`), 6to4 (`2002::/16`) with a private embedded address,
   IPv6 multicast and `2001:db8::/32`. IPv6 literals are now parsed instead of matched by
-  prefix, so non-canonical forms such as `0:0:0:0:0:0:0:1` are classified correctly (#199).
+  prefix, so non-canonical forms such as `0:0:0:0:0:0:0:1` are classified correctly. Also blocked:
+  `localhost.` / `*.localhost.` with a trailing dot, IPv4-translated `::ffff:0:a.b.c.d`, Teredo
+  `2001::/32` and `100::/64`; `isPrivateIp` accepts legacy IPv4 forms (`0177.0.0.1`, `127.1`) (#199).
+- `runTransaction` passes `ValidationException` and `JsonBodyParseException` through instead of
+  wrapping them, so their 422 field errors / 400 status are kept.
 
 ### Added
 
