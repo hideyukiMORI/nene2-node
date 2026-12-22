@@ -67,7 +67,7 @@ Only `RedisLockStorage` is Experimental in 0.3.0; every other export is Stable.
 | [`DependencyHealthValue`](app.md#healthcheck-asynchealthcheck-dependencyhealthvalue) | type     | Stable    | `'ok'` or `'error'`                                                                 |
 | [`FetchMcpHttpClient`](app.md#fetchmcphttpclient)                                    | class    | Stable    | `fetch`-based HTTP client for MCP tool code                                         |
 | [`FetchMcpHttpClientOptions`](app.md#fetchmcphttpclientoptions)                      | type     | Stable    | Auth and `fetch` options for `FetchMcpHttpClient`                                   |
-| [`FRAMEWORK_PACKAGE_NAME`](app.md#frameworkpackagename)                              | const    | Stable    | The package name as a constant                                                      |
+| [`FRAMEWORK_PACKAGE_NAME`](app.md#framework-package-name)                            | const    | Stable    | The package name as a constant                                                      |
 | [`HealthCheck`](app.md#healthcheck-asynchealthcheck-dependencyhealthvalue)           | type     | Stable    | Synchronous dependency probe                                                        |
 | [`HealthCheckResult`](app.md#healthcheckresult)                                      | type     | Stable    | Health status, per-check values and HTTP status                                     |
 | [`loadAppSettings`](app.md#loadappsettings)                                          | function | Stable    | Read typed settings from environment variables                                      |
