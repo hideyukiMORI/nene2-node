@@ -13,7 +13,10 @@ export function createTransactionAbortedHandler(
     status: 422,
     detailFromError: (error) => error.message,
     extensionsFromError: (error) => {
-      const aborted = error as TransactionAbortedError;
+      if (!(error instanceof TransactionAbortedError)) {
+        return {};
+      }
+      const aborted = error;
       return { reason: aborted.reason };
     },
   });
