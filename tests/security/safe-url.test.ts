@@ -147,3 +147,48 @@ describe('assertSafeUrl', () => {
     expect(checkUrlSafety('ws://example.com', { allowedSchemes: ['ws', 'wss'] }).safe).toBe(true);
   });
 });
+
+describe('checkUrlSafety — non-public ranges and embedded IPv4 (#199)', () => {
+  it.each([
+    'http://100.64.0.1/',
+    'http://100.127.255.254/',
+    'http://198.18.0.1/',
+    'http://192.0.0.8/',
+    'http://224.0.0.1/',
+    'http://255.255.255.255/',
+    'http://[::127.0.0.1]/',
+    'http://[::a9fe:a9fe]/',
+    'http://[64:ff9b::7f00:1]/',
+    'http://[64:ff9b::10.0.0.1]/',
+    'http://[64:ff9b:1::1]/',
+    'http://[2002:7f00:1::]/',
+    'http://[2002:a9fe:a9fe::1]/',
+    'http://[0:0:0:0:0:0:0:1]/',
+    'http://[0:0:0:0:0:ffff:7f00:1]/',
+    'http://[fe90::1]/',
+    'http://[ff02::1]/',
+    'http://[2001:db8::1]/',
+  ])('blocks %s', (url) => {
+    expect(checkUrlSafety(url)).toEqual({ safe: false, reason: 'blocked_host' });
+  });
+
+  it.each([
+    'http://100.63.255.255/',
+    'http://100.128.0.1/',
+    'http://198.20.0.1/',
+    'http://93.184.216.34/',
+    'http://[64:ff9b::5db8:d822]/',
+    'http://[2002:5db8:d822::1]/',
+    'http://[2606:4700:4700::1111]/',
+  ])('allows public %s', (url) => {
+    expect(checkUrlSafety(url).safe).toBe(true);
+  });
+
+  it('classifies non-canonical IPv6 literals passed directly', () => {
+    expect(isPrivateIp('0:0:0:0:0:0:0:1')).toBe(true);
+    expect(isPrivateIp('0000::0001')).toBe(true);
+    expect(isPrivateIp('::ffff:127.0.0.1')).toBe(true);
+    expect(isPrivateIp('fe80::1%eth0')).toBe(true);
+    expect(isPrivateIp('2606:4700:4700::1111')).toBe(false);
+  });
+});

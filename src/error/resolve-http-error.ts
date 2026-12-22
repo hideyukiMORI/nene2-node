@@ -6,6 +6,7 @@ import type { ProblemDetailsFactory } from '../http/problem-details.js';
 import { problemDetailsFromContext } from '../http/problem-details.js';
 import type { DomainExceptionHandler } from './domain-exception-handler.js';
 import { classifyDatabaseError } from './classify-database-error.js';
+import { TransactionAbortedError } from './transaction-aborted-error.js';
 
 export interface ResolveHttpErrorOptions {
   readonly problems: ProblemDetailsFactory;
@@ -61,6 +62,11 @@ export function resolveHttpError(options: ResolveHttpErrorOptions): Response {
       422,
       'The request references a related resource that does not exist.',
     );
+  }
+
+  if (appDebug && error instanceof TransactionAbortedError && error.cause !== undefined) {
+    // runTransaction hides the original message from the client; show it to the developer.
+    console.error(error.cause);
   }
 
   for (const handler of domainHandlers) {

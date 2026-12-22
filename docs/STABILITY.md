@@ -43,6 +43,15 @@ was promoted to **Stable**: implementing `RedisLockStorage` validated the
 `putIfAbsent`** acquire (safe cross-instance mutual exclusion). `RedisLockStorage`
 itself is the newly-added adapter and stays Experimental for one release cycle.
 
+### HTTP — JSON body parsing
+
+- `parseJsonObjectBody`
+- `JsonBodyParseException`
+
+Used internally since 0.1 and now exported so applications get the same 400
+`invalid-json` response as the built-in routes. New to the public surface, so
+Experimental for one release cycle.
+
 ### Promoted to Stable
 
 - **0.2.0:** ETag/conditional-request helpers, `parseSortQuery`, `applyMergePatch`,

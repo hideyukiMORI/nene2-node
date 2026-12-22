@@ -15,6 +15,29 @@ describe('runTransaction', () => {
     ).rejects.toThrow(TransactionAbortedError);
   });
 
+  it('does not expose the original error message, but keeps it as cause (#199)', async () => {
+    const manager = new SqliteTransactionManager(openSqliteDatabase(':memory:'));
+    const original = new Error('no such table: secret_internal_table');
+    const caught = await runTransaction(manager, () => {
+      throw original;
+    }).catch((error: unknown) => error);
+    expect(caught).toBeInstanceOf(TransactionAbortedError);
+    const aborted = caught as TransactionAbortedError;
+    expect(aborted.reason).toBe('The transaction was rolled back.');
+    expect(aborted.message).not.toContain('secret_internal_table');
+    expect(aborted.cause).toBe(original);
+  });
+
+  it('passes a TransactionAbortedError thrown on purpose through unchanged', async () => {
+    const manager = new SqliteTransactionManager(openSqliteDatabase(':memory:'));
+    const own = new TransactionAbortedError('Insufficient stock.');
+    await expect(
+      runTransaction(manager, () => {
+        throw own;
+      }),
+    ).rejects.toBe(own);
+  });
+
   it('commits successful work', async () => {
     const db = openSqliteDatabase(':memory:');
     const manager = new SqliteTransactionManager(db);
