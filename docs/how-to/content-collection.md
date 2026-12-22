@@ -8,14 +8,14 @@ Curated article collection system with public/private visibility, idempotent ite
 
 ## Endpoints
 
-| Method   | Path                                | Auth                             |
-| -------- | ----------------------------------- | -------------------------------- |
-| `POST`   | `/collections`                      | Required                         |
-| `GET`    | `/collections/:id`                  | Optional (public visible to all) |
-| `PUT`    | `/collections/:id`                  | Owner only                       |
-| `DELETE` | `/collections/:id`                  | Owner only                       |
-| `POST`   | `/collections/:id/items`            | Owner only                       |
-| `DELETE` | `/collections/:id/items/:articleId` | Owner only                       |
+| Method   | Path                                | Auth                                             |
+| -------- | ----------------------------------- | ------------------------------------------------ |
+| `POST`   | `/collections`                      | Required                                         |
+| `GET`    | `/collections/:id`                  | Optional (public collections are visible to all) |
+| `PUT`    | `/collections/:id`                  | Owner only                                       |
+| `DELETE` | `/collections/:id`                  | Owner only                                       |
+| `POST`   | `/collections/:id/items`            | Owner only                                       |
+| `DELETE` | `/collections/:id/items/:articleId` | Owner only                                       |
 
 ## Schema
 
@@ -41,7 +41,7 @@ CREATE TABLE collection_items (
 
 ## Existence-privacy pattern (GET → 404, mutations → 403)
 
-Non-public collections return **404** to unauthenticated or non-owner callers on GET. Returning 403 would confirm the collection exists. For mutation routes (PUT/DELETE/POST items) use 403 to signal "permission denied" explicitly.
+Non-public collections return **404** to unauthenticated or non-owner callers on GET. Returning 403 would confirm the collection exists. For mutation routes (PUT/DELETE/POST items), use 403 to signal "permission denied" explicitly.
 
 ```ts
 import {
@@ -62,7 +62,7 @@ if (!collection.isPublic && collection.ownerId !== ownerId) {
 assertResourceOwner(collection.ownerId, ownerId, 'collection', id); // → ResourceAccessDeniedError → 403
 ```
 
-`ResourceNotFoundError` (404) and `ResourceAccessDeniedError` (403) are mapped by the handlers `createApp` registers by default. Errors you define yourself — here a `CollectionFullError` for the 50-item cap — need a handler passed in `domainHandlers`, otherwise they surface as 500. `authClaims` is only set on paths listed in `bearerIncludePaths`:
+`ResourceNotFoundError` (404) and `ResourceAccessDeniedError` (403) are mapped by the handlers `createApp` registers by default. Errors you define yourself — here a `CollectionFullError` for the 50-item cap — need a handler passed in `domainHandlers`; otherwise they surface as 500. `authClaims` is only set on paths listed in `bearerIncludePaths`:
 
 ```ts
 import {
@@ -196,7 +196,7 @@ try {
 
 Choose the **application-layer check** (findItem first) when you want clean 201/200
 differentiation. Choose the **DB constraint** approach when you want simplicity and
-don't need to distinguish new vs. already-added.
+don't need to distinguish new items from already-added ones.
 
 ## Framework features used
 

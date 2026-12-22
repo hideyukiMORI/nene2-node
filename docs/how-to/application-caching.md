@@ -4,7 +4,7 @@ category: infrastructure
 
 # Application Caching (Cache-Aside)
 
-Cache-Aside pattern with TTL-based expiry, write-through invalidation, and cache statistics. Works with any key-value store.
+Cache-Aside pattern with TTL-based expiry, invalidation on write, and cache statistics. Works with any key-value store.
 
 ## Pattern overview
 
@@ -83,7 +83,7 @@ app.get('/products/:id', async (c) => {
 
 ## Write-through invalidation
 
-Invalidate the cache after a write — do not update it (the next GET will repopulate):
+Invalidate the cache after a write — do not update it (the next GET will repopulate it):
 
 ```ts
 import { parseJsonObjectBody } from '@hideyukimori/nene2-framework';

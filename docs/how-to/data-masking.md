@@ -4,7 +4,7 @@ category: security
 
 # Data Masking
 
-Mask PII fields (email, phone, name) by default in API responses. Admin can request unmasked data; all unmask accesses are recorded in an audit log.
+Mask PII fields (email, phone, name) by default in API responses. Admins can request unmasked data; every unmasked access is recorded in an audit log.
 
 ## Schema
 
@@ -33,9 +33,9 @@ CREATE TABLE mask_audit_log (
 | `GET`  | `/customers/:id`       | Any   |
 | `GET`  | `/customers/:id/audit` | Admin |
 
-`GET /customers/:id` returns masked data by default. With `?unmask=true` and an admin JWT, returns unmasked data and records the access.
+`GET /customers/:id` returns masked data by default. With `?unmask=true` and an admin JWT, it returns unmasked data and records the access.
 
-The role check reads `c.get('authClaims')`, which the bearer middleware only sets on paths listed in `createApp({ bearerIncludePaths: ['/customers'] })`. Without that entry `authClaims` is always `undefined`, so nobody is treated as admin. Listing the prefix also makes a valid token mandatory for every method under it.
+The role check reads `c.get('authClaims')`, which the bearer middleware only sets on paths listed in `createApp({ bearerIncludePaths: ['/customers'] })`. Without that entry, `authClaims` is always `undefined`, so nobody is treated as admin. Listing the prefix also makes a valid token mandatory for every method under it.
 
 ## Masking functions
 
@@ -118,7 +118,7 @@ app.get('/customers/:id/audit', async (c) => {
 | ---------------- | ------------------------------------------------------ |
 | PII in responses | Mask by default; unmask only on explicit admin request |
 | Unmask audit     | Log every admin unmask access (accessor + timestamp)   |
-| Role escalation  | Verify JWT `role === 'admin'` before unmask            |
+| Role escalation  | Verify JWT `role === 'admin'` before unmasking         |
 | PII in errors    | Never include real email/phone in error messages       |
 
 ## Framework features used

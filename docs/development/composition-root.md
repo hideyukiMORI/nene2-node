@@ -1,6 +1,6 @@
 # Composition root (`createApp`)
 
-`createApp()` is the place that wires middleware, system routes, and the example domains. It is **async** (database connect + schema bootstrap). Register your own routes on the `app` it returns: they run behind the same middleware, error hook, and 404 handler.
+`createApp()` is the place where middleware, system routes, and the example domains are wired together. It is **async** because it connects to the database and bootstraps the schema. Register your own routes on the `app` it returns: they run behind the same middleware, error hook, and 404 handler.
 
 ## Injectable options
 
@@ -51,13 +51,13 @@ Pass `healthChecks: [myCheck, ...]` — they are merged with the auto-registered
 
 `Nene2App`:
 
-| Field       | Purpose                                                                        |
-| ----------- | ------------------------------------------------------------------------------ |
-| `app`       | Configured `Hono` instance                                                     |
-| `settings`  | Resolved `AppSettings`                                                         |
-| `problems`  | `ProblemDetailsFactory` for custom route registrars                            |
-| `database?` | `{ queryExecutor, readExecutor?, backend, transactionManager? }` when URL set  |
-| `shutdown?` | Close pools — call from production entrypoint with `registerProcessShutdown()` |
+| Field       | Purpose                                                                                |
+| ----------- | -------------------------------------------------------------------------------------- |
+| `app`       | Configured `Hono` instance                                                             |
+| `settings`  | Resolved `AppSettings`                                                                 |
+| `problems`  | `ProblemDetailsFactory` for use in your own routes                                     |
+| `database?` | `{ queryExecutor, readExecutor?, backend, transactionManager? }` when URL set          |
+| `shutdown?` | Closes the pools — pass it to `registerProcessShutdown()` in the production entrypoint |
 
 ## References
 

@@ -76,27 +76,27 @@ error and throws a plain `Error`. `createApp`'s error handler renders the `Valid
 columns.includes(sort); // ✅ O(n), case-sensitive, no backtracking
 ```
 
-- **`Array.includes` is an O(n)** exact string comparison — no pattern matching, so
+- **`Array.includes` is O(n)** and compares strings exactly — no pattern matching, so
   no ReDoS risk however long the attacker's payload is.
 - A character-class regex like `/^[a-z_]+$/` admits any identifier-shaped value,
   including columns you never meant to expose such as `password`; more elaborate
   patterns also invite backtracking bugs.
-- The match is **case-sensitive by design**: `ORDER BY CREATED_AT` is valid SQL,
-  so `sort=Created_At` must be rejected, not silently accepted.
+- The match is **case-sensitive by design**: the database would accept `ORDER BY CREATED_AT`,
+  so the allowlist itself must reject `sort=Created_At`.
 
 ## Rejected payloads (all → 422)
 
-| Vector            | Example                                    |
-| ----------------- | ------------------------------------------ |
-| SQL injection     | `sort='; DROP TABLE articles--`            |
-| UNION             | `sort=id UNION SELECT 1,2,3`               |
-| Subquery          | `sort=(SELECT name FROM sqlite_master)`    |
-| Comment / null    | `sort=created_at--`, `sort=created_at%00`  |
-| Whitespace bypass | `sort=%20created_at`, `sort=created_at%09` |
-| Column index      | `sort=1`                                   |
-| Wrong case        | `sort=Created_At`                          |
-| Direction inject  | `order=asc; UNION SELECT 1,2--`            |
-| Status filter     | `status=' OR '1'='1`                       |
+| Vector              | Example                                    |
+| ------------------- | ------------------------------------------ |
+| SQL injection       | `sort='; DROP TABLE articles--`            |
+| UNION               | `sort=id UNION SELECT 1,2,3`               |
+| Subquery            | `sort=(SELECT name FROM sqlite_master)`    |
+| Comment / null      | `sort=created_at--`, `sort=created_at%00`  |
+| Whitespace bypass   | `sort=%20created_at`, `sort=created_at%09` |
+| Column index        | `sort=1`                                   |
+| Wrong case          | `sort=Created_At`                          |
+| Direction injection | `order=asc; UNION SELECT 1,2--`            |
+| Status filter       | `status=' OR '1'='1`                       |
 
 The `status` filter value goes into a `WHERE status = ?` placeholder, but it
 should still be allowlisted so only known states reach the query — validate it

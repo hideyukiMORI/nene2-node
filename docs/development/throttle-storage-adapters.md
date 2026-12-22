@@ -33,7 +33,7 @@ Throttled requests get **429** with `type` `too-many-requests`, `Retry-After`, a
 
 ## File-backed (`FileRateLimitStorage`)
 
-For a **single host** (not multi-region):
+For a **single host** (not multiple hosts or regions):
 
 ```ts
 import { createApp, FileRateLimitStorage, throttleMiddleware } from '@hideyukimori/nene2-framework';
@@ -50,7 +50,7 @@ Each key is a small JSON file, updated by read-then-write **without a lock**. Co
 
 ## Redis (`RedisRateLimitStorage`)
 
-Requires the optional peer **`redis`** (`npm install redis`) and a shared Redis URL:
+Requires the optional peer dependency **`redis`** (`npm install redis`) and a shared Redis URL:
 
 ```ts
 import {
@@ -85,7 +85,7 @@ The Redis store counts with `INCR` and sets the key's expiry on the first hit of
 
 ## Idempotency (`RedisIdempotencyStorage`)
 
-The same client backs idempotency records across processes:
+The same client can store idempotency records shared across processes:
 
 ```ts
 import { idempotencyMiddleware, RedisIdempotencyStorage } from '@hideyukimori/nene2-framework';

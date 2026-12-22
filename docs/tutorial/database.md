@@ -117,7 +117,7 @@ export const CREATE_BOOKS: Record<DatabaseBackend, string> = {
 };
 ```
 
-and a script that runs it, `db/migrate.ts`:
+Then add a script that runs the one for the configured backend, `db/migrate.ts`:
 
 ```typescript
 import { createDatabaseRuntime, loadAppSettings } from '@hideyukimori/nene2-framework';
@@ -223,7 +223,7 @@ curl http://localhost:3000/health
 { "status": "ok", "service": "bookshelf", "checks": { "database": "ok" } }
 ```
 
-Create a book, stop the server, start it again, and list:
+Create a book, stop the server, start it again, and list the books:
 
 ```bash
 curl -X POST http://localhost:3000/books \
@@ -257,7 +257,7 @@ curl http://localhost:3000/books
 The book survived the restart. Add `var/` to `.gitignore`.
 
 ::: tip Tables you did not create
-When a database URL is set, `createApp()` also creates the `notes` and `tags` tables used by the framework's reference routes, even with `includeExamples: false`. They are harmless, but if you want a database that contains only your own schema, keep that in mind. See [Database migrations](../development/database-migrations.md).
+When a database URL is set, `createApp()` also creates the `notes` and `tags` tables used by the framework's reference routes, even with `includeExamples: false`. They are harmless, but keep them in mind if you want a database that contains only your own schema. See [Database migrations](../development/database-migrations.md).
 :::
 
 ### If something is wrong

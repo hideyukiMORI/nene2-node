@@ -181,7 +181,7 @@ NENE2_NODE_APP_ENV=local
 NENE2_NODE_SERVICE_NAME=bookshelf
 ```
 
-and pass it to Node with `--env-file`:
+Then pass it to Node with `--env-file`:
 
 ```bash
 npx tsx --env-file=.env src/main.ts

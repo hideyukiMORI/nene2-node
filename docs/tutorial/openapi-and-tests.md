@@ -1,6 +1,6 @@
 # OpenAPI and tests
 
-By the end of this page the bookshelf API will have an OpenAPI 3.1 document, and a Vitest suite that runs the app in-process and fails when a response no longer matches that document.
+By the end of this page the bookshelf API will have an OpenAPI 3.1 document and a Vitest suite that runs the app in-process and fails when a response no longer matches that document.
 
 This page continues from [Authentication](authentication.md).
 
@@ -10,7 +10,7 @@ In NENE2 projects the OpenAPI document is the public contract: clients, generate
 
 ## The document
 
-Create `openapi/openapi.yaml`. It describes the four operations, the Bearer requirement on writes, and the Problem Details bodies from the previous pages:
+Create `openapi/openapi.yaml`. It describes `/health`, the four book operations, the Bearer requirement on writes, and the Problem Details bodies from the previous pages:
 
 ```yaml
 openapi: 3.1.0
@@ -464,7 +464,7 @@ Error: GET /books 200: data/items/0 must NOT have additional properties
       Tests  2 failed | 8 passed (10)
 ```
 
-Documenting an operation you have not built yet fails the route test instead. Either way, you fix it by changing the code or the document so they agree again, in the same commit. Revert the change before you continue.
+Documenting an operation you have not built yet fails the route test instead. Either way, fix it by changing the code or the document so that they agree again, and commit both together. Revert the change before you continue.
 
 Run `npm run type-check` alongside `npm test` in CI; Vitest runs TypeScript without checking types.
 

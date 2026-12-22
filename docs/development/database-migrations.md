@@ -22,7 +22,7 @@ When `NENE2_NODE_DATABASE_URL` is set, `createDatabaseRuntime()`:
 Properties:
 
 - **Idempotent bootstrap** — safe on empty databases; not a versioned migration history
-- **Example scope only** — aligns with OpenAPI example domains, not your product schema
+- **Example scope only** — covers the example domains in the OpenAPI document, not your product schema
 - **No rollback** — no `schema_migrations` table, no down migrations
 - **Always runs** — the example DDL runs whenever a database URL is given to `createApp()` / `createDatabaseRuntime()`, even with `includeExamples: false`. The `notes` and `tags` tables are therefore created in that database.
 
@@ -40,7 +40,7 @@ Choose a tool that fits your team:
 | **dbmate / golang-migrate** | Plain SQL files in repo                  |
 | **Hand-written SQL**        | Small services; document order in README |
 
-Run migrations in **CI deploy**, **release job**, or **init container** — not inside `createApp()`.
+Run migrations in a **CI deploy** step, a **release job**, or an **init container** — not inside `createApp()`.
 
 ### 2. Wire your repositories to an executor
 
@@ -94,8 +94,8 @@ Using one MySQL database for both app tables and `/examples/*` is possible for l
 
 ### MySQL / PostgreSQL
 
-- **Framework:** the example `CREATE TABLE IF NOT EXISTS` runs once per process start (pool connect)
-- **Production:** use your migrator before traffic; framework bootstrap must not be the only schema change mechanism
+- **Framework:** the example `CREATE TABLE IF NOT EXISTS` runs once at each process start, when the pool connects
+- **Production:** run your migrator before serving traffic; the framework bootstrap must not be the only schema-change mechanism
 - **Tests:** run your migrator against a disposable database (a container or a CI service database)
 
 ## Anti-patterns
@@ -111,5 +111,5 @@ Using one MySQL database for both app tables and `/examples/*` is possible for l
 
 - [transactions.md](transactions.md) — `transactional()` and `runTransaction()`
 - [composition-root.md](composition-root.md) — `createApp()` options
-- [consumer-quickstart.md](../how-to/consumer-quickstart.md) — install path
+- [consumer-quickstart.md](../how-to/consumer-quickstart.md) — installation steps
 - [migration-from-php-nene2.md](../migration-from-php-nene2.md) — PHP mapping

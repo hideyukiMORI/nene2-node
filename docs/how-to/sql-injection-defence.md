@@ -25,7 +25,7 @@ table is untouched and the row simply does not match.
 
 ## 2. LIKE wildcard injection → escape `%` / `_`
 
-Parameterising a `LIKE` value stops SQL injection, but the bound value's `%`/`_`
+Parameterizing a `LIKE` value stops SQL injection, but the bound value's `%`/`_`
 are still **active wildcards** inside the pattern — `search=%` would match every
 row. Escape the term with `escapeLikePattern` and an `ESCAPE` clause:
 
@@ -38,7 +38,7 @@ await exec.fetchAll("SELECT * FROM products WHERE name LIKE ? ESCAPE '!'", [`%${
 ```
 
 Now `search=%` matches only rows literally containing `%`. `escapeLikePattern`
-is O(n) with no regex (ReDoS-immune); use the same escape char in the helper and
+is O(n) with no regex (ReDoS-immune); use the same escape character in the helper and
 the SQL `ESCAPE` clause.
 
 Build the `%…%` pattern in JavaScript and bind it as one value. This works on
@@ -47,7 +47,7 @@ portable: `'%' || ? || '%'` is string concatenation in SQLite and PostgreSQL but
 a logical OR in MySQL's default SQL mode, and the SQL text `ESCAPE '\'` (the
 helper's default escape character, backslash; written `"ESCAPE '\\'"` in a
 JavaScript string) is an unterminated string literal in MySQL's default mode,
-where a backslash escapes the closing quote. A character such as `!` avoids both.
+where a backslash escapes the closing quote. Binding the whole pattern and escaping with a character such as `!` avoids both problems.
 
 ## 3. ORDER BY injection → allowlist
 
@@ -69,12 +69,12 @@ and `order` is always `asc` or `desc`.
 
 ## Related defences (already in the framework)
 
-| Concern               | Helper                                              |
-| --------------------- | --------------------------------------------------- |
-| Mass assignment       | `applyMergePatch` `allowed` / `immutable`           |
-| Pagination overflow   | `parsePaginationQuery` (ReDoS-safe integer parsing) |
-| ORDER BY injection    | `parseSortQuery`                                    |
-| LIKE wildcard inject. | `escapeLikePattern`                                 |
+| Concern                 | Helper                                              |
+| ----------------------- | --------------------------------------------------- |
+| Mass assignment         | `applyMergePatch` `allowed` / `immutable`           |
+| Pagination overflow     | `parsePaginationQuery` (ReDoS-safe integer parsing) |
+| ORDER BY injection      | `parseSortQuery`                                    |
+| LIKE wildcard injection | `escapeLikePattern`                                 |
 
 ## What NOT to do
 

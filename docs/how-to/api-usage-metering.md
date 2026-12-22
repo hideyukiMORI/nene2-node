@@ -76,11 +76,11 @@ async function checkAndRecordUsage(userId: string, endpoint: string): Promise<vo
 }
 ```
 
-Reading the count and then inserting is not atomic: concurrent requests from the same user can each see `used < limit` and go a few calls over the quota. That is usually acceptable for metering; if the limit must be exact, run the check and insert inside one transaction with a row lock on the user's `quotas` row.
+Reading the count and then inserting is not atomic: concurrent requests from the same user can each see `used < limit` and go a few calls over the quota. That is usually acceptable for metering; if the limit must be exact, run the check and the insert inside one transaction with a row lock on the user's `quotas` row.
 
 ## Mapping `QuotaExceededError` to 429
 
-The framework does not ship a quota error, so define one and register a handler for it. Without the handler the error falls through to a 500:
+The framework does not ship a quota error, so define one and register a handler for it. Without the handler, the error falls through to a 500:
 
 ```ts
 import {
@@ -119,7 +119,7 @@ const { app } = await createApp({
 });
 ```
 
-`bearerIncludePaths` makes the bearer middleware populate `authClaims` (and so the JWT `sub` for `authSubFromContext(c.get('authClaims'))`) on these routes.
+`bearerIncludePaths` makes the bearer middleware populate `authClaims` (and therefore the JWT `sub` that `authSubFromContext(c.get('authClaims'))` returns) on these routes.
 
 ## Per-endpoint breakdown
 
@@ -155,7 +155,7 @@ app.get('/usage/:userId/summary', async (c) => {
 
 ## Response headers (optional)
 
-Add rate-limit headers for client transparency:
+Add rate-limit headers so clients can see their remaining quota:
 
 ```ts
 c.header('X-RateLimit-Limit', String(limit));

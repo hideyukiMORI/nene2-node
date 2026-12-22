@@ -4,7 +4,7 @@ category: auth
 
 # Delegated Access Grants
 
-Time-limited, revocable, scoped access delegation: a grantor gives a grantee access to a named resource. Multi-party, state-machine managed (`active → revoked`), expiry computed at query time.
+Time-limited, revocable, scoped access delegation: a grantor gives a grantee access to a named resource. Grants are multi-party and managed by a state machine (`active → revoked`), with expiry computed at query time.
 
 ## Schema
 
@@ -25,7 +25,7 @@ CREATE TABLE grants (
 );
 ```
 
-`CHECK (grantor_id != grantee_id)` enforces multi-party at the DB level.
+`CHECK (grantor_id != grantee_id)` ensures at the DB level that the grantor and the grantee are different users.
 
 ## Endpoints
 

@@ -4,7 +4,7 @@ category: product
 
 # Content Versioning (Append-Only History)
 
-Append-only version history for articles with per-version retrieval and rollback. The current content stays in the parent table; all previous versions are in a separate history table.
+Append-only version history for articles with per-version retrieval and rollback. The current content stays in the parent table; every version, including the current one, is also stored in a separate history table.
 
 ## Endpoints
 
@@ -44,7 +44,7 @@ CREATE TABLE article_versions (
 
 ## Create (version 1)
 
-On first create, write to both `articles` and `article_versions`:
+When an article is created, write to both `articles` and `article_versions`:
 
 ```ts
 async create(title: string, body: string): Promise<Article> {
@@ -111,7 +111,7 @@ async rollback(id: number, targetVersion: number): Promise<Article> {
 }
 ```
 
-The new version's number is `current_version + 1` — the rollback is auditable.
+The new version's number is `current_version + 1`, so the rollback is auditable.
 
 ## Get specific version
 

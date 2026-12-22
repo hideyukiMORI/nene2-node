@@ -12,11 +12,11 @@ Use this checklist when moving from local development and tests to a real Node d
 | **CORS**            | `NENE2_NODE_CORS_ORIGINS` is an explicit comma-separated list — `*` is rejected at startup                                                                                                   |
 | **Throttle**        | `NENE2_NODE_THROTTLE_LIMIT` uses an in-memory, per-process store. With several processes or instances, use a shared store (below) or an edge rate limit                                      |
 | **Client IP**       | The default throttle key is the first `X-Forwarded-For` entry: run behind a proxy that sets it, or every client shares one bucket                                                            |
-| **Body size**       | `NENE2_NODE_REQUEST_MAX_BODY_BYTES` matches the largest OpenAPI request body                                                                                                                 |
+| **Body size**       | `NENE2_NODE_REQUEST_MAX_BODY_BYTES` matches the largest request body in your OpenAPI document                                                                                                |
 | **Database**        | `NENE2_NODE_DATABASE_URL` points to a SQLite file, MySQL, or PostgreSQL; the health check is enabled when the URL is set. The example `notes`/`tags` tables are created in that database     |
 | **Examples**        | `NENE2_NODE_INCLUDE_EXAMPLES` unset or `false` (the production default)                                                                                                                      |
 | **Shutdown**        | `registerProcessShutdown(shutdown)` in the production entrypoint                                                                                                                             |
-| **Logging**         | Request logging is on by default; ship the JSON lines to your aggregator; tune exclude paths. Unhandled errors are not logged with debug off — log in your code                              |
+| **Logging**         | Request logging is on by default; ship the JSON lines to your aggregator; tune exclude paths. Unhandled errors are not logged with debug off — log them in your code                         |
 | **Problem Details** | `PROBLEM_DETAILS_BASE_URL` matches your public problem URI namespace                                                                                                                         |
 
 ## Entrypoint
@@ -52,13 +52,13 @@ The order of the built-in middleware is fixed inside `createApp()`. Middleware y
 
 ## Throttle storage
 
-Default `InMemoryRateLimitStorage` is correct for:
+The default `InMemoryRateLimitStorage` is suitable for:
 
 - Local development
 - Tests
 - Single-process demos
 
-For horizontal scale, use `RedisRateLimitStorage` (ships with the package; needs the optional peer `redis`) or your own `RateLimitStorage`, or terminate rate limits at a reverse proxy / API gateway. `createApp()` cannot take a storage, so leave `NENE2_NODE_THROTTLE_LIMIT` unset and mount `throttleMiddleware` yourself — see [throttle-storage-adapters.md](throttle-storage-adapters.md).
+For horizontal scale, use `RedisRateLimitStorage` (ships with the package; needs the optional peer dependency `redis`) or your own `RateLimitStorage`, or enforce rate limits at a reverse proxy / API gateway. `createApp()` does not accept a throttle storage, so leave `NENE2_NODE_THROTTLE_LIMIT` unset and mount `throttleMiddleware` yourself — see [throttle-storage-adapters.md](throttle-storage-adapters.md).
 
 ## Health endpoints
 

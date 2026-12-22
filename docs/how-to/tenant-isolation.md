@@ -6,7 +6,7 @@ category: security
 
 In a multi-tenant API, one tenant must never read or mutate another tenant's
 rows — and a cross-tenant attempt should return **404, not 403**, so an attacker
-cannot tell whether a resource exists. `assertTenantScope` is the tenant sibling
+cannot tell whether a resource exists. `assertTenantScope` is the tenant counterpart
 of `assertResourceOwner` (BOLA), but throws `ResourceNotFoundError` (→ 404).
 
 ## Defence in depth
@@ -78,9 +78,9 @@ treats as a 404 (no tenant ⇒ no access).
 
 ## What NOT to do
 
-| Anti-pattern                                   | Risk                                     |
-| ---------------------------------------------- | ---------------------------------------- |
-| Only filter in the UI / trust client tenant id | Trivial cross-tenant access              |
-| Return 403 for another tenant's row            | Existence enumeration oracle             |
-| Echo the resource id in the 404                | Leaks existence                          |
-| Rely solely on the guard, skip query scoping   | One missed guard exposes the whole table |
+| Anti-pattern                                              | Risk                                     |
+| --------------------------------------------------------- | ---------------------------------------- |
+| Only filter in the UI / trust a client-supplied tenant id | Trivial cross-tenant access              |
+| Return 403 for another tenant's row                       | Existence enumeration oracle             |
+| Echo the resource id in the 404                           | Leaks existence                          |
+| Rely solely on the guard, skip query scoping              | One missed guard exposes the whole table |

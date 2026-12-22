@@ -4,7 +4,7 @@ category: security
 
 # Inbound Webhook Receiver
 
-Receive webhooks from multiple external sources, validate a per-source HMAC signature, and store events with idempotency.
+Receive webhooks from multiple external sources, validate a per-source HMAC signature, and store events idempotently.
 
 ## Schema
 
@@ -28,7 +28,7 @@ CREATE TABLE inbound_events (
 );
 ```
 
-`UNIQUE (source_id, event_id)` — idempotency per source. The same event from two different sources can have the same `event_id` without collision.
+`UNIQUE (source_id, event_id)` — idempotency per source. Events from two different sources can have the same `event_id` without colliding.
 
 ## Endpoints
 
@@ -41,7 +41,7 @@ CREATE TABLE inbound_events (
 
 ## Per-source HMAC signature validation
 
-Each source has its own secret. Validate **before** the idempotency check:
+Each source has its own secret. Validate the signature **before** the idempotency check:
 
 ```ts
 import { createHmac, timingSafeEqual } from 'node:crypto';
@@ -140,7 +140,7 @@ async function storeEvent(
 }
 ```
 
-`classifyDatabaseError()` returns `'unique'`, `'foreign_key'` or `undefined`. If you rethrow a UNIQUE violation instead of catching it, the framework's error handler answers `409 Conflict`.
+`classifyDatabaseError()` returns `'unique'`, `'foreign_key'` or `undefined`. If you rethrow a UNIQUE violation instead of catching it, the framework's error handler responds with `409 Conflict`.
 
 ## Secret never exposed
 

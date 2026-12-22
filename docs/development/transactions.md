@@ -19,7 +19,7 @@ const orderId = await transactionManager.transactional(async (tx) => {
 });
 ```
 
-If the callback throws, the transaction is rolled back and the error is rethrown unchanged. Thrown out of a route, it is then mapped like any other error: `DomainError`s with a handler and unique / foreign-key violations get their usual responses; anything else is a generic **500**.
+If the callback throws, the transaction is rolled back and the error is rethrown unchanged. If it propagates out of a route, it is mapped like any other error: `DomainError`s with a handler and unique / foreign-key violations get their usual responses; anything else is a generic **500**.
 
 ## `runTransaction`
 
@@ -57,4 +57,4 @@ await runTransaction(database!.transactionManager!, async (tx) => {
 
 The driver's message (for example `no such table: orders`) never reaches the client. With `NENE2_NODE_APP_DEBUG=true` the original error in `cause` is printed to stderr; log `cause` yourself if you need it in production. To give the client a specific reason, throw a `TransactionAbortedError` (or another `DomainError` with a handler) with a client-safe message, as above.
 
-Unique and foreign-key violations are still answered with the generic **409** / **422** of [database-constraint-errors.md](database-constraint-errors.md), because the original error is kept as `cause`.
+Unique and foreign-key violations still produce the generic **409** / **422** responses described in [database-constraint-errors.md](database-constraint-errors.md), because the original error is kept as `cause`.

@@ -6,7 +6,7 @@ category: security
 
 When the server fetches a user-supplied URL (URL shortener, webhook target,
 "import from URL"), an attacker can point it at internal infrastructure
-(`169.254.169.254`, `127.0.0.1`, RFC 1918). `checkUrlSafety` rejects those.
+(`169.254.169.254`, `127.0.0.1`, RFC 1918). `checkUrlSafety` rejects such URLs.
 
 ## Usage
 
@@ -49,7 +49,7 @@ public IPv4 (`[64:ff9b::808:808]`).
 ## DNS rebinding
 
 `checkUrlSafety` is **structural** — it does not resolve DNS, so a public
-hostname that resolves to a private IP still passes. For that, use the async
+hostname that resolves to a private IP still passes. To catch that case, use the async
 variant with a resolver:
 
 ```ts

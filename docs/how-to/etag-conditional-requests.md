@@ -68,7 +68,7 @@ header to avoid drift. A `304` carries no body and echoes the `ETag`.
 
 ### Last-Modified must sort lexicographically
 
-The `If-Modified-Since` check is a **string comparison**, not a parsed date.
+The `If-Modified-Since` check is a **string comparison**, not a comparison of parsed dates.
 Use ISO 8601 UTC, which sorts correctly:
 
 ```ts
@@ -117,7 +117,7 @@ for the same resource, do not rely on `checkPreconditions` to tell them apart.
 ### `If-Match: *` wildcard
 
 `If-Match: *` means "proceed if the resource exists at all" and passes
-unconditionally. **The caller must 404-guard non-existent rows** — fetch the
+unconditionally. **The caller must return 404 for non-existent rows** — fetch the
 record first, as shown above.
 
 ### Making If-Match optional

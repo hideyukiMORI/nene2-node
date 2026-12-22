@@ -27,7 +27,7 @@ See [middleware-pipeline.md](development/middleware-pipeline.md). Environment va
 
 Set `NENE2_NODE_DATABASE_URL` to `mysql://…`, `postgresql://…`, `:memory:`, or `file:./var/dev.sqlite` (persistent local SQLite). `createApp()` then exposes the executor as `database.queryExecutor`.
 
-**Migrations:** Schema changes for a PHP NENE2 app stay with the PHP runtime and your deployment process. On Node, version your **application** schema with your migrator; the framework only bootstraps example `notes`/`tags` tables — see [development/database-migrations.md](development/database-migrations.md).
+**Migrations:** Schema changes for a PHP NENE2 app stay with the PHP runtime and your deployment process. On Node, version your **application** schema with your own migration tool; the framework only bootstraps the example `notes`/`tags` tables — see [development/database-migrations.md](development/database-migrations.md).
 
 ## Example domain
 

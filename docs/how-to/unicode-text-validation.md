@@ -5,7 +5,7 @@ category: api-design
 # How-to: Unicode-safe text validation
 
 Text length limits must count **Unicode code points**, not bytes or UTF-16
-units, and null bytes must be rejected. `validateTextField` does both and
+code units, and null bytes must be rejected. `validateTextField` does both and
 composes with the validation collector.
 
 ## The JavaScript pitfall
@@ -17,7 +17,7 @@ composes with the validation collector.
 countCodePoints('🎉'); // 1  ✅
 ```
 
-This is the exact analogue of PHP `strlen` vs `mb_strlen`. Always use
+This is similar to the difference between `strlen` and `mb_strlen` in PHP. Always use
 `countCodePoints` for character limits.
 
 ## Usage
@@ -80,9 +80,9 @@ stripping it.
 
 ## What NOT to do
 
-| Anti-pattern                          | Risk                                                 |
-| ------------------------------------- | ---------------------------------------------------- |
-| `value.length` for limits             | Rejects valid emoji/CJK; the byte/unit-count trap    |
-| Strip null bytes instead of rejecting | Hidden truncation; inconsistent stored vs sent value |
-| `normalize()` silently                | Changes the user's input; breaks round-trip equality |
-| Count bytes (`Buffer.byteLength`)     | Penalises non-ASCII scripts unfairly                 |
+| Anti-pattern                          | Risk                                                               |
+| ------------------------------------- | ------------------------------------------------------------------ |
+| `value.length` for limits             | Counts UTF-16 code units, so valid text with emoji can be rejected |
+| Strip null bytes instead of rejecting | Hidden truncation; the stored value differs from the sent value    |
+| `normalize()` silently                | Changes the user's input; breaks round-trip equality               |
+| Count bytes (`Buffer.byteLength`)     | Penalises non-ASCII scripts unfairly                               |

@@ -83,7 +83,7 @@ async addRelation(articleId: number, relatedId: number, type: string): Promise<v
 }
 ```
 
-If the relation (or its inverse) already exists, the UNIQUE constraint fails, the transaction rolls back, and the framework's error handler answers **409 Conflict** — it runs `classifyDatabaseError` on the error and on its `cause`, so this works through `runTransaction`'s wrapper. A `related_id` that does not exist fails the foreign key and is answered with **422**. To return your own response instead, catch the error outside `runTransaction` and test `classifyDatabaseError(err) === 'unique'` (the function returns `'unique'`, `'foreign_key'` or `undefined`).
+If the relation (or its inverse) already exists, the UNIQUE constraint fails, the transaction rolls back, and the framework's error handler answers **409 Conflict** — it runs `classifyDatabaseError` on the error and on its `cause`, so this works through `runTransaction`'s wrapper. A `related_id` that does not exist violates the foreign key and results in a **422**. To return your own response instead, catch the error outside `runTransaction` and test `classifyDatabaseError(err) === 'unique'` (the function returns `'unique'`, `'foreign_key'` or `undefined`).
 
 ## Remove relation (both directions)
 

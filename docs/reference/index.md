@@ -48,7 +48,7 @@ The tiers come from [API stability](../STABILITY.md):
 - **Experimental** — may change in a patch release.
 
 Under 0.x, any change that requires edits in your code counts as breaking.
-In 0.3.1, `RedisLockStorage`, `parseJsonObjectBody` and `JsonBodyParseException` are Experimental;
+`RedisLockStorage`, `parseJsonObjectBody`, `JsonBodyParseException` and `defaultIdempotencyScope` are Experimental;
 every other export is Stable.
 
 ## All exports
@@ -84,7 +84,7 @@ every other export is Stable.
 | Export                                                               | Kind     | Stability    | Purpose                                                                  |
 | -------------------------------------------------------------------- | -------- | ------------ | ------------------------------------------------------------------------ |
 | [`applyMergePatch`](http.md#applymergepatch)                         | function | Stable       | Apply an RFC 7396 JSON Merge Patch with key rules                        |
-| [`checkNotModified`](http.md#checknotmodified)                       | function | Stable       | Answer a conditional GET with 304 when the client copy is current        |
+| [`checkNotModified`](http.md#checknotmodified)                       | function | Stable       | Answer a conditional GET with 304 when the client's copy is current      |
 | [`checkPreconditions`](http.md#checkpreconditions)                   | function | Stable       | Check `If-Match` before a write (428/412)                                |
 | [`computeETag`](http.md#computeetag)                                 | function | Stable       | Strong SHA-256 ETag for a string                                         |
 | [`createProblemDetailsFactory`](http.md#createproblemdetailsfactory) | function | Stable       | Create an RFC 9457 Problem Details factory for a base URL                |
@@ -211,31 +211,31 @@ every other export is Stable.
 
 ### Database (23)
 
-| Export                                                                       | Kind     | Stability | Purpose                                                                           |
-| ---------------------------------------------------------------------------- | -------- | --------- | --------------------------------------------------------------------------------- |
-| [`createDatabaseHealthCheck`](database.md#createdatabasehealthcheck)         | function | Stable    | Health check that runs `SELECT 1`                                                 |
-| [`createDatabaseRuntime`](database.md#createdatabaseruntime)                 | function | Stable    | Open a database from a URL with executor, transaction manager and shutdown        |
-| [`createMysqlPool`](database.md#createmysqlpool)                             | function | Stable    | Create a mysql2 pool from a URL                                                   |
-| [`DatabaseBackend`](database.md#databasebackend)                             | type     | Stable    | `'sqlite'`, `'mysql'` or `'postgresql'`                                           |
-| [`DatabaseQueryExecutor`](database.md#databasequeryexecutor)                 | type     | Stable    | Interface for running SQL with `?` placeholders                                   |
-| [`DatabaseRuntime`](database.md#databaseruntime)                             | type     | Stable    | Result of `createDatabaseRuntime()`                                               |
-| [`DatabaseTransactionManager`](database.md#databasetransactionmanager)       | type     | Stable    | Interface for running a callback in a transaction                                 |
-| [`escapeLikePattern`](database.md#escapelikepattern)                         | function | Stable    | Escape `%`, `_` and the escape character for `LIKE`                               |
-| [`formatUtcIsoTimestamp`](database.md#formatutcisotimestamp)                 | function | Stable    | Format a `Date` as ISO 8601 UTC                                                   |
-| [`MysqlQueryExecutor`](database.md#mysqlqueryexecutor)                       | class    | Stable    | MySQL executor (mysql2)                                                           |
-| [`MysqlTransactionManager`](database.md#mysqltransactionmanager)             | class    | Stable    | MySQL transactions                                                                |
-| [`openSqliteDatabase`](database.md#opensqlitedatabase)                       | function | Stable    | Open a `node:sqlite` database from a URL or path                                  |
-| [`parseDatabaseUrl`](database.md#parsedatabaseurl)                           | function | Stable    | Detect the backend from a database URL                                            |
-| [`parseUtcIsoTimestamp`](database.md#parseutcisotimestamp)                   | function | Stable    | Parse an ISO 8601 string that has `Z` or an offset                                |
-| [`PostgresQueryExecutor`](database.md#postgresqueryexecutor)                 | class    | Stable    | PostgreSQL executor (pg)                                                          |
-| [`PostgresTransactionManager`](database.md#postgrestransactionmanager)       | class    | Stable    | PostgreSQL transactions                                                           |
-| [`runTransaction`](database.md#runtransaction)                               | function | Stable    | Run a transaction; unexpected failures become a generic `TransactionAbortedError` |
-| [`SqliteQueryExecutor`](database.md#sqlitequeryexecutor)                     | class    | Stable    | SQLite executor (`node:sqlite`)                                                   |
-| [`SqliteTransactionManager`](database.md#sqlitetransactionmanager)           | class    | Stable    | SQLite transactions                                                               |
-| [`SqlParameter`](database.md#sqlparameter-sqlrow)                            | type     | Stable    | Allowed SQL parameter values                                                      |
-| [`SqlRow`](database.md#sqlparameter-sqlrow)                                  | type     | Stable    | A result row                                                                      |
-| [`translateQuestionPlaceholders`](database.md#translatequestionplaceholders) | function | Stable    | Convert `?` placeholders to `$1`, `$2`, …                                         |
-| [`utcNowIso`](database.md#utcnowiso)                                         | function | Stable    | Current time as ISO 8601 UTC                                                      |
+| Export                                                                       | Kind     | Stability | Purpose                                                                                       |
+| ---------------------------------------------------------------------------- | -------- | --------- | --------------------------------------------------------------------------------------------- |
+| [`createDatabaseHealthCheck`](database.md#createdatabasehealthcheck)         | function | Stable    | Health check that runs `SELECT 1`                                                             |
+| [`createDatabaseRuntime`](database.md#createdatabaseruntime)                 | function | Stable    | Open a database from a URL and return its executor, transaction manager and shutdown function |
+| [`createMysqlPool`](database.md#createmysqlpool)                             | function | Stable    | Create a mysql2 pool from a URL                                                               |
+| [`DatabaseBackend`](database.md#databasebackend)                             | type     | Stable    | `'sqlite'`, `'mysql'` or `'postgresql'`                                                       |
+| [`DatabaseQueryExecutor`](database.md#databasequeryexecutor)                 | type     | Stable    | Interface for running SQL with `?` placeholders                                               |
+| [`DatabaseRuntime`](database.md#databaseruntime)                             | type     | Stable    | Result of `createDatabaseRuntime()`                                                           |
+| [`DatabaseTransactionManager`](database.md#databasetransactionmanager)       | type     | Stable    | Interface for running a callback in a transaction                                             |
+| [`escapeLikePattern`](database.md#escapelikepattern)                         | function | Stable    | Escape `%`, `_` and the escape character for `LIKE`                                           |
+| [`formatUtcIsoTimestamp`](database.md#formatutcisotimestamp)                 | function | Stable    | Format a `Date` as ISO 8601 UTC                                                               |
+| [`MysqlQueryExecutor`](database.md#mysqlqueryexecutor)                       | class    | Stable    | MySQL executor (mysql2)                                                                       |
+| [`MysqlTransactionManager`](database.md#mysqltransactionmanager)             | class    | Stable    | MySQL transactions                                                                            |
+| [`openSqliteDatabase`](database.md#opensqlitedatabase)                       | function | Stable    | Open a `node:sqlite` database from a URL or path                                              |
+| [`parseDatabaseUrl`](database.md#parsedatabaseurl)                           | function | Stable    | Detect the backend from a database URL                                                        |
+| [`parseUtcIsoTimestamp`](database.md#parseutcisotimestamp)                   | function | Stable    | Parse an ISO 8601 string that has `Z` or an offset                                            |
+| [`PostgresQueryExecutor`](database.md#postgresqueryexecutor)                 | class    | Stable    | PostgreSQL executor (pg)                                                                      |
+| [`PostgresTransactionManager`](database.md#postgrestransactionmanager)       | class    | Stable    | PostgreSQL transactions                                                                       |
+| [`runTransaction`](database.md#runtransaction)                               | function | Stable    | Run a transaction; unexpected failures become a generic `TransactionAbortedError`             |
+| [`SqliteQueryExecutor`](database.md#sqlitequeryexecutor)                     | class    | Stable    | SQLite executor (`node:sqlite`)                                                               |
+| [`SqliteTransactionManager`](database.md#sqlitetransactionmanager)           | class    | Stable    | SQLite transactions                                                                           |
+| [`SqlParameter`](database.md#sqlparameter-sqlrow)                            | type     | Stable    | Allowed SQL parameter values                                                                  |
+| [`SqlRow`](database.md#sqlparameter-sqlrow)                                  | type     | Stable    | A result row                                                                                  |
+| [`translateQuestionPlaceholders`](database.md#translatequestionplaceholders) | function | Stable    | Convert `?` placeholders to `$1`, `$2`, …                                                     |
+| [`utcNowIso`](database.md#utcnowiso)                                         | function | Stable    | Current time as ISO 8601 UTC                                                                  |
 
 ### Resilience (14)
 

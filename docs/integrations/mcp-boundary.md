@@ -2,23 +2,23 @@
 
 ## Scope
 
-| Component      | Role                                                                          |
-| -------------- | ----------------------------------------------------------------------------- |
-| **NENE2**      | MCP catalog authoring, PHP `LocalMcpServer`, OpenAPI                          |
-| **nene-mcp**   | PHP **stdio** MCP server (framework-agnostic)                                 |
-| **nene2-node** | `FetchMcpHttpClient` — HTTP transport to call API tools from Node automations |
+| Component      | Role                                                                              |
+| -------------- | --------------------------------------------------------------------------------- |
+| **NENE2**      | MCP catalog authoring, PHP `LocalMcpServer`, OpenAPI                              |
+| **nene-mcp**   | PHP **stdio** MCP server (framework-agnostic)                                     |
+| **nene2-node** | `FetchMcpHttpClient` — HTTP transport for calling API tools from Node automations |
 
 nene2-node does **not** ship a stdio MCP server. Use [nene-mcp](https://github.com/hideyukiMORI/nene-mcp) or NENE2's PHP local server for IDE integration.
 
 ## Node HTTP client
 
-`FetchMcpHttpClient` mirrors NENE2 `LocalMcpHttpClientInterface`:
+`FetchMcpHttpClient` mirrors NENE2's `LocalMcpHttpClientInterface`:
 
 - `get` / `post` / `put` / `patch` / `delete` against a base URL, each returning `{ status, body, headers }` (`body` is the raw text; non-2xx statuses are returned, not thrown)
-- Optional Bearer (`bearerToken`) or API key (`apiKey`, sent as `X-NENE2-API-Key` unless you set `apiKeyHeader`)
+- Optional Bearer token (`bearerToken`) or API key (`apiKey`, sent as `X-NENE2-API-Key` unless you set `apiKeyHeader`)
 - `hasAuthentication()` — use it to gate write tools
 
-Tool catalog JSON and stdio protocol stay in NENE2 / nene-mcp; this package only provides the HTTP client.
+The tool catalog JSON and the stdio protocol stay in NENE2 / nene-mcp; this package only provides the HTTP client.
 
 ## Testing
 
@@ -27,7 +27,7 @@ Tool catalog JSON and stdio protocol stay in NENE2 / nene-mcp; this package only
 
 ## Security notes
 
-- Treat MCP client credentials like API keys — env only, never fixtures.
+- Treat MCP client credentials like API keys — keep them in environment variables only, never in fixtures.
 - `hasAuthentication()` should gate write tools in automations.
 - **SSRF:** validate `baseUrl` before `FetchMcpHttpClient` calls (`checkUrlSafety()` / `assertSafeUrl()`) — see [node-security-practices.md](../development/node-security-practices.md).
 - Do not pass end-user-supplied URLs into the client without an allowlist.

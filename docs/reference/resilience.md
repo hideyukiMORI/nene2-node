@@ -66,7 +66,7 @@ class CircuitOpenError extends Error {
 }
 ```
 
-Thrown by `execute()` when the call is not allowed. Message `Circuit is open`. `openUntil` is when a
+Thrown by `execute()` when the call is not allowed. Message `Circuit is open`. `openUntil` is the time when a
 trial call becomes allowed; if the call is rejected because a trial call is already running, this time
 may be in the past.
 
@@ -161,7 +161,7 @@ interface LockManager {
 | `status`  | The live record, or `null`.                                                                                                                                                                                         |
 
 `ttlMs` defaults to `defaultTtlMs`. `null` from `acquire` is not an error; retry later. `release` and
-`renew` read the record and then write it in two steps; only `acquire` relies on an atomic operation.
+`renew` read the record and then delete or update it in a separate step; only `acquire` relies on an atomic operation.
 
 ### `createLockManager`
 
@@ -232,7 +232,7 @@ class RedisLockStorage implements LockStorage {
 ```
 
 Stores each record as JSON under `keyPrefix + resource`. `putIfAbsent` uses `SET … NX EX`; expiry is
-the Redis key TTL, `ttlMs` rounded up to whole seconds (at least 1). Create the client with
+the Redis key TTL, which is `ttlMs` rounded up to whole seconds (at least 1). Create the client with
 [`createRedisKeyValueClientFromUrl()`](middleware.md#createrediskeyvalueclientfromurl) or
 [`wrapNodeRedisClient()`](middleware.md#wrapnoderedisclient).
 

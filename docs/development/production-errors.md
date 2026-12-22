@@ -29,7 +29,7 @@ For errors it handles itself (500 fallback, database constraint mapping, errors 
 
 ## Debug mode
 
-`NENE2_NODE_APP_DEBUG=true` includes `Error.message` in 500 `detail` and logs to stderr — **forbidden in production** deployments. With debug off, the framework does not log unhandled errors at all; see [error-handling.md](error-handling.md#debug-mode).
+`NENE2_NODE_APP_DEBUG=true` includes `Error.message` in the 500 `detail` and logs the error to stderr — **forbidden in production** deployments. With debug off, the framework does not log unhandled errors at all; see [error-handling.md](error-handling.md#debug-mode).
 
 ## References
 

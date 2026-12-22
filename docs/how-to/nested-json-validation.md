@@ -71,25 +71,25 @@ A bad payload produces a single response listing each precise path (other Proble
 
 ## API
 
-| Member                      | Purpose                                                     |
-| --------------------------- | ----------------------------------------------------------- |
-| `add(field, message, code)` | Record an error (field relative to the current scope).      |
-| `scope(prefix)`             | Child collector prefixing `field` with `${prefix}.`; nests. |
-| `errors`                    | All errors collected so far (across scopes).                |
-| `hasErrors`                 | `true` once any error is recorded.                          |
-| `throwIfAny()`              | Throw `ValidationException(errors)` when non-empty.         |
+| Member                      | Purpose                                                                 |
+| --------------------------- | ----------------------------------------------------------------------- |
+| `add(field, message, code)` | Record an error (field relative to the current scope).                  |
+| `scope(prefix)`             | Child collector that prefixes `field` with `${prefix}.`; can be nested. |
+| `errors`                    | All errors collected so far (across scopes).                            |
+| `hasErrors`                 | `true` once any error is recorded.                                      |
+| `throwIfAny()`              | Throw `ValidationException(errors)` when non-empty.                     |
 
 `scope()` returns a child that writes into the **same** underlying list, so one
 `throwIfAny()` at the end surfaces top-level and nested errors together.
 
 ## Why collect, don't fail-fast
 
-| Anti-pattern                                 | Problem                                            |
-| -------------------------------------------- | -------------------------------------------------- |
-| Return the first error only                  | Client fixes one field, resubmits, hits the next   |
-| Flat field names for array items             | `product_id` — which item? Caller can't tell       |
-| Build `items.${i}.${field}` strings by hand  | Easy to drift; `scope()` keeps the path consistent |
-| Validate items but skip the empty-array case | A `[]` payload silently creates an empty order     |
+| Anti-pattern                                 | Problem                                                         |
+| -------------------------------------------- | --------------------------------------------------------------- |
+| Return the first error only                  | Client fixes one field, resubmits, hits the next                |
+| Flat field names for array items             | `product_id` — which item? Caller can't tell                    |
+| Build `items.${i}.${field}` strings by hand  | Paths easily drift out of sync; `scope()` keeps them consistent |
+| Validate items but skip the empty-array case | A `[]` payload silently creates an empty order                  |
 
 ## Codes
 

@@ -30,7 +30,7 @@ Boolean variables are true only for `1` or `true` (any case); any other non-empt
 
 | Variable                                   | Default             | Purpose                                                                                                                                                     |
 | ------------------------------------------ | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NENE2_NODE_REQUEST_MAX_BODY_BYTES`        | `1048576` (1 MiB)   | Answer **413** when the body exceeds this limit: a `Content-Length` above it, or a chunked body counted as it is read (0.3.1 checked `Content-Length` only) |
+| `NENE2_NODE_REQUEST_MAX_BODY_BYTES`        | `1048576` (1 MiB)   | Return **413** when the body exceeds this limit: a `Content-Length` above it, or a chunked body counted as it is read (0.3.1 checked `Content-Length` only) |
 | `NENE2_NODE_CORS_ORIGINS`                  | empty (no CORS)     | Comma-separated allowed origins. `*` is rejected: `createApp()` throws at startup                                                                           |
 | `NENE2_NODE_CORS_ALLOW_CREDENTIALS`        | `false`             | Send `Access-Control-Allow-Credentials: true` to allowed origins                                                                                            |
 | `NENE2_NODE_THROTTLE_LIMIT`                | unset (disabled)    | Max requests per window per client; unset, `0` or invalid disables throttling. Store is in-memory (see below)                                               |
@@ -60,7 +60,7 @@ See [database-connection-pool.md](database-connection-pool.md).
 | `NENE2_NODE_REDIS_URL`            | `createThrottleStorageFromEnvAsync()`                                   | unset                                                                    | Required when storage is `redis`                 |
 | `NENE2_NODE_OPENAPI_PATH`         | `resolveOpenApiPath()`                                                  | `../NENE2/docs/openapi/openapi.yaml` (relative to the working directory) | Path to an OpenAPI document for your own tooling |
 
-Setting the throttle-storage variables has **no effect** on the throttle that `createApp()` installs from `NENE2_NODE_THROTTLE_LIMIT` — that one always uses an in-memory store. To use the file or Redis store, build it with these helpers and mount `throttleMiddleware` yourself; see [throttle-storage-adapters.md](throttle-storage-adapters.md). Note that the synchronous `createThrottleStorageFromEnv()` silently falls back to memory when the kind is `redis`; use the async variant.
+Setting the throttle-storage variables has **no effect** on the throttle that `createApp()` installs from `NENE2_NODE_THROTTLE_LIMIT` — that one always uses an in-memory store. To use the file or Redis store, build it with these helpers and mount `throttleMiddleware` yourself; see [throttle-storage-adapters.md](throttle-storage-adapters.md). Note that the synchronous `createThrottleStorageFromEnv()` silently falls back to memory when the storage is `redis`; use the async variant.
 
 `NENE2_NODE_PORT` is read only by this repository's own `npm run dev` server. Your entrypoint chooses its own port.
 

@@ -119,7 +119,7 @@ app.post('/admin/publish-due', async (c) => {
 });
 ```
 
-The `AND status = 'scheduled'` in the UPDATE is a safety guard: if two cron processes race, only one will transition each article (the other UPDATE will match 0 rows, `execute()` returns `0`, and that process does not report the article).
+The `AND status = 'scheduled'` in the UPDATE is a safety guard: if two cron processes race, only one transitions each article (the other UPDATE matches 0 rows, `execute()` returns `0`, and that process does not report the article).
 
 `requireAdmin(c)` stands for your own role check on `c.get('authClaims')`; claims are only set when the path is listed in `createApp({ bearerIncludePaths: ['/admin'] })`. A machine-only cron caller can instead use a service token issued for that purpose.
 

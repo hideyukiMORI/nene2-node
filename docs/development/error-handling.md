@@ -92,10 +92,10 @@ When `NENE2_NODE_APP_DEBUG=true` (the default outside production), unexpected er
 
 `app.notFound` runs for unknown paths — this is **not** the same as a domain not-found error:
 
-| Source         | Trigger                                                                              | `type`      | Typical detail                          |
-| -------------- | ------------------------------------------------------------------------------------ | ----------- | --------------------------------------- |
-| `app.notFound` | No route matched (including a known path with an unregistered method on your routes) | `not-found` | `The requested resource was not found.` |
-| Domain handler | `ResourceNotFoundError` or your own handler                                          | `not-found` | generic or entity-specific, per handler |
+| Source         | Trigger                                                                                  | `type`      | Typical detail                          |
+| -------------- | ---------------------------------------------------------------------------------------- | ----------- | --------------------------------------- |
+| `app.notFound` | No route matched (including one of your own paths requested with an unregistered method) | `not-found` | `The requested resource was not found.` |
+| Domain handler | `ResourceNotFoundError` or your own handler                                              | `not-found` | generic or entity-specific, per handler |
 
 ## References
 

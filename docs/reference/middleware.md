@@ -156,7 +156,7 @@ interface RateLimitStorage {
 }
 ```
 
-`hit()` records one request and returns the count in the current window along with the time the window ends in Unix
+`hit()` records one request and returns the count for the current window and the time at which the window ends, in Unix
 seconds. It may return a value or a promise.
 
 ### `InMemoryRateLimitStorage`
@@ -271,7 +271,7 @@ Other requests pass through.
   stored, so a retry with the same key runs the route again. The response gets
   `X-Idempotent-Replay: false`.
 - Repeat with the same body: the stored response is returned with `X-Idempotent-Replay: true`. Only
-  `Content-Type` and `X-Idempotent-Replay` headers are sent; other headers of the first response are
+  the `Content-Type` and `X-Idempotent-Replay` headers are sent; other headers of the first response are
   not replayed.
 - Repeat with a different body and `requireBodyMatch: true` → `409` Problem Details type `conflict`.
 - A repeat that arrives while the first request is still running, in the same process, waits for it
@@ -279,7 +279,7 @@ Other requests pass through.
   fresh run if the first request ended in a `5xx`.
 
 > 0.3.1 and earlier keyed records by method, path and key only (no caller scope), stored `5xx`
-> responses, and replayed to a waiting repeat without comparing bodies. Changed in
+> responses, and replayed the stored response to a waiting repeat without comparing bodies. Changed in
 > [#199](https://github.com/hideyukiMORI/nene2-node/issues/199).
 
 ```ts
@@ -305,7 +305,7 @@ app.post('/payments', (c) => c.json({ id: crypto.randomUUID() }, 201));
 function defaultIdempotencyScope(c: Context): string | undefined;
 ```
 
-The default `scope`. It reads what the framework's auth middlewares set on the context:
+The default `scope`. It reads what the framework's auth middleware sets on the context:
 
 | Context                                          | Scope                                          |
 | ------------------------------------------------ | ---------------------------------------------- |
@@ -394,7 +394,7 @@ interface RedisKeyValueClient {
 }
 ```
 
-`setIfAbsent()` must be atomic (`SET key value NX [EX seconds]`) and resolve `true` when the key was
+`setIfAbsent()` must be atomic (`SET key value NX [EX seconds]`) and resolve to `true` when the key was
 set. The lock storage depends on this.
 
 ### `NodeRedisLikeClient`

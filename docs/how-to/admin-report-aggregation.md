@@ -4,7 +4,7 @@ category: database
 
 # Admin Report Aggregation
 
-Dashboard-style aggregation endpoints with date-range filters, grouping, `COALESCE` for zero-safe results, and strict date validation.
+Dashboard-style aggregation endpoints with date-range filters, grouping, `COALESCE` for null-safe results, and strict date validation.
 
 ## Schema
 
@@ -147,7 +147,7 @@ const rows = await executor.fetchAll(
 | Date injection                | Validate format + parse before using in query |
 | SQL injection via `from`/`to` | Parameterized queries only; never interpolate |
 | Admin-only access             | JWT role check before any query               |
-| Limit DoS                     | Clamp limit server-side                       |
+| DoS via a large `limit`       | Clamp limit server-side                       |
 
 ## Framework features used
 

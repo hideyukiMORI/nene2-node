@@ -1,6 +1,6 @@
 # Timestamps (UTC)
 
-Store and exchange instants in **UTC** ISO-8601 (`…Z`). Do not rely on server local timezone.
+Store and exchange instants in **UTC** ISO-8601 (`…Z`). Do not rely on the server's local time zone.
 
 | Helper                  | Use                          |
 | ----------------------- | ---------------------------- |
@@ -26,6 +26,6 @@ function parseStartsAt(value: string): Date {
 }
 ```
 
-MySQL `TIMESTAMP` and session time zones are owned by your app and DDL — the framework does not set `time_zone`.
+MySQL `TIMESTAMP` and session time zones are the responsibility of your app and DDL — the framework does not set `time_zone`.
 
 Example note/tag repositories store **`created_at`** as UTC ISO-8601 (`utcNowIso()`) in TEXT/VARCHAR columns and expose `created_at` in JSON responses.

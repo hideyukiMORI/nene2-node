@@ -154,7 +154,7 @@ call it yourself only when you do not use `createApp()`, so that you do not open
 `readDatabaseUrl`:
 
 - MySQL and PostgreSQL open a second pool and return it as `readExecutor`. The read URL must use the
-  same backend, otherwise the function throws an `Error`.
+  same backend; otherwise, the function throws an `Error`.
 - SQLite ignores the read URL's value and returns the main executor as `readExecutor`.
 
 It also creates the reference tables `notes` and `tags` with `CREATE TABLE IF NOT EXISTS`. Connection

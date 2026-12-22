@@ -99,7 +99,7 @@ class TransactionAbortedError extends DomainError {
 ```
 
 The message is `reason`. Maps to `422` with `reason` in the body. Throw it yourself inside a
-transaction to roll back for a business rule; the `reason` is sent to the client, so do not put
+transaction to roll back when a business rule is violated; the `reason` is sent to the client, so do not put
 internal details in it. When [`runTransaction()`](database.md#runtransaction) creates it from an
 unexpected error, `reason` is the fixed text `The transaction was rolled back.` and the original
 error is in `cause`.
@@ -146,15 +146,15 @@ interface DomainExceptionHandler {
 
 ### `SimpleDomainHandlerOptions`
 
-| Option                | Type                                                  | Meaning                                                       |
-| --------------------- | ----------------------------------------------------- | ------------------------------------------------------------- |
-| `ExceptionClass`      | `abstract new (...args: never[]) => Error`            | Errors that are `instanceof` this class are handled.          |
-| `problemType`         | `string`                                              | Appended to the factory base URL to form `type`.              |
-| `title`               | `string`                                              | `title`                                                       |
-| `status`              | `number`                                              | HTTP status                                                   |
-| `detail`              | `string`                                              | Fixed `detail`. Optional.                                     |
-| `detailFromError`     | `(error: Error) => string`                            | Builds `detail` from the error; wins over `detail`. Optional. |
-| `extensionsFromError` | `(error: Error) => Readonly<Record<string, unknown>>` | Extra top-level body fields. Optional.                        |
+| Option                | Type                                                  | Meaning                                                                   |
+| --------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------- |
+| `ExceptionClass`      | `abstract new (...args: never[]) => Error`            | Errors that are `instanceof` this class are handled.                      |
+| `problemType`         | `string`                                              | Appended to the factory base URL to form `type`.                          |
+| `title`               | `string`                                              | `title`                                                                   |
+| `status`              | `number`                                              | HTTP status                                                               |
+| `detail`              | `string`                                              | Fixed `detail`. Optional.                                                 |
+| `detailFromError`     | `(error: Error) => string`                            | Builds `detail` from the error; takes precedence over `detail`. Optional. |
+| `extensionsFromError` | `(error: Error) => Readonly<Record<string, unknown>>` | Extra top-level body fields. Optional.                                    |
 
 ### `createSimpleDomainHandler`
 
@@ -259,7 +259,7 @@ Returns `undefined` for anything else. See
 [Database constraint errors](../development/database-constraint-errors.md).
 
 Because `cause` is checked, a constraint error wrapped by `runTransaction()` in a
-`TransactionAbortedError` is still answered with `409` or `422` by `resolveHttpError()`, before the
+`TransactionAbortedError` is still mapped to `409` or `422` by `resolveHttpError()`, before the
 domain handlers run.
 
 ### `DatabaseConstraintKind`

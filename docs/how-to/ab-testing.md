@@ -4,7 +4,7 @@ category: product
 
 # A/B Testing (Deterministic Variant Assignment)
 
-Controlled experiments with weighted variant assignment using a deterministic `crc32`-based bucket, lifecycle state machine (`draft → active → stopped`), and conversion event tracking.
+Controlled experiments with weighted variant assignment using a deterministic `crc32`-based bucket, a lifecycle state machine (`draft → active → stopped`), and conversion event tracking.
 
 ## Schema
 
@@ -149,7 +149,7 @@ app.get('/experiments/:id/results', async (c) => {
 });
 ```
 
-`NULLIF(COUNT(DISTINCT a.id), 0)` prevents division-by-zero when a variant has no assignments.
+`NULLIF(COUNT(DISTINCT a.id), 0)` prevents division by zero when a variant has no assignments.
 
 ## Framework features used
 

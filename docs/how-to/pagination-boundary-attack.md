@@ -58,10 +58,10 @@ const { limit, offset } = parsePaginationQuery(new URL(c.req.url).searchParams);
 
 Throws `ValidationException` (HTTP 422) with:
 
-- `code: 'invalid_type'` — non-digit strings (float, hex, signed, padded, overflow)
-- `code: 'out_of_range'` — digit strings outside allowed range
+- `code: 'invalid_type'` — non-digit strings (float, hex, signed, padded) and digit strings that are too long (overflow)
+- `code: 'out_of_range'` — digit strings outside the allowed range
 
-Multiple errors are collected into one exception (e.g., both `limit` and `offset` bad).
+Multiple errors are collected into one exception (e.g., when both `limit` and `offset` are invalid).
 An absent or empty parameter (`?limit=`) uses the default.
 
 ## Custom defaults
@@ -85,7 +85,7 @@ if (value.length > 18 || !isDigitString(value)) {
 ```
 
 The guard does not stop every imprecise value: `Number.MAX_SAFE_INTEGER` has 16 digits, so
-a 17- or 18-digit `offset` is accepted and loses precision when converted to a number.
+a 17- or 18-digit `offset` is accepted but can lose precision when converted to a number.
 `limit` is still capped by `maxLimit`. If precise large offsets matter to you, add your own
 upper bound on `offset`.
 
@@ -118,7 +118,7 @@ The `ValidationException` always uses `"limit"` or `"offset"` as the field name:
 ## parseCursorQuery
 
 `parseCursorQuery` uses the same `isDigitString` guard for `limit` (strict: throws on
-invalid) and applies it to `cursor` with a silent fallback — an invalid cursor degrades
+invalid input) and applies it to `cursor` with a silent fallback — an invalid cursor degrades
 to the first page rather than returning a 422. A cursor of `0` is also treated as "first page".
 
 ```ts

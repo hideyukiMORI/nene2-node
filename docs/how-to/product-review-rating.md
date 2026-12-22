@@ -4,7 +4,7 @@ category: product
 
 # Product Review & Rating System
 
-Per-product reviews with a strict one-user-one-product uniqueness constraint, integer rating validation, aggregate summary (average + star distribution), and cursor-paginated listing.
+Per-product reviews with a strict one-review-per-user-per-product constraint, integer rating validation, aggregate summary (average + star distribution), and cursor-paginated listing.
 
 ## Endpoints
 
@@ -31,7 +31,7 @@ CREATE TABLE reviews (
 );
 ```
 
-`UNIQUE (product_id, user_id)` prevents double-reviews at the DB level.  
+`UNIQUE (product_id, user_id)` prevents duplicate reviews at the DB level.  
 `CHECK (rating >= 1 AND rating <= 5)` prevents out-of-range ratings.
 
 ## One review per user per product
@@ -155,9 +155,9 @@ if (!review || review.productId !== productId) {
 assertResourceOwner(review.userId, authSubFromContext(c.get('authClaims')), 'review', reviewId); // 403
 ```
 
-`authClaims` is only set on paths the bearer middleware covers, so list the routes in `createApp({ bearerIncludePaths: ['/products'] })`. Without it, `authSubFromContext()` returns `undefined` and every owner check answers 403. `ResourceNotFoundError` (404) and `ResourceAccessDeniedError` (403, thrown by `assertResourceOwner`) are handled by default.
+`authClaims` is only set on paths the bearer middleware covers, so list the routes in `createApp({ bearerIncludePaths: ['/products'] })`. Without this setting, `authSubFromContext()` returns `undefined` and every owner check fails with a 403. `ResourceNotFoundError` (404) and `ResourceAccessDeniedError` (403, thrown by `assertResourceOwner`) are handled by default.
 
-The `productId` cross-check prevents an attacker from editing a review of another product by guessing its ID.
+The `productId` cross-check prevents an attacker from editing a review of another product by guessing the review ID.
 
 ## Cursor-paginated listing
 

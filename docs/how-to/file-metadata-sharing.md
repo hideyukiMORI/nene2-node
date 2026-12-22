@@ -45,7 +45,7 @@ CREATE TABLE file_shares (
 ```
 
 `UNIQUE (file_id, shared_with_user_id)` prevents duplicate shares.  
-`can_edit IN (0, 1)` — SQLite boolean stored as integer.
+`can_edit IN (0, 1)` — a boolean stored as an integer in SQLite.
 
 ## Three-tier access control
 
@@ -93,7 +93,7 @@ assertResourceOwner(file.userId, userId, 'file', fileId); // 403 unless owner
 
 ### `visibility` escalation prevention
 
-Edit-share users can PUT file metadata, but the `visibility` field is silently overridden to the current value — only the owner can change it:
+Edit-share users can PUT file metadata, but the `visibility` field is silently overridden with the current value — only the owner can change it:
 
 ```ts
 const effectiveVisibility = isOwner ? body.visibility : file.visibility;
@@ -102,7 +102,7 @@ await repo.update(fileId, { ...body, visibility: effectiveVisibility, updatedAt:
 
 ## Accessible file list
 
-The `GET /files` response includes files the caller owns **plus** files shared with them (public files are not auto-included in the list — they require knowing the ID):
+The `GET /files` response includes files the caller owns **plus** files shared with them (public files are not included in the list automatically — callers must know the ID):
 
 ```ts
 const rows = await executor.fetchAll(
@@ -119,7 +119,7 @@ const rows = await executor.fetchAll(
 
 ## Cascade delete
 
-When a file is deleted, remove its shares first (FK constraint), in one transaction:
+When deleting a file, remove its shares first (because of the FK constraint), in one transaction:
 
 ```ts
 async delete(fileId: number): Promise<void> {
@@ -146,13 +146,13 @@ Or use `ON DELETE CASCADE` on the FK definition to let the DB handle it.
 
 ## Security checklist
 
-| Check                    | Pattern                                                 |
-| ------------------------ | ------------------------------------------------------- |
-| IDOR on GET              | 404 for inaccessible files (not 403)                    |
-| IDOR on mutation         | 403 after confirming access is denied                   |
-| Owner injection via body | Always use JWT sub; ignore any `user_id` in body        |
-| Visibility escalation    | Override `visibility` with current value for non-owners |
-| Duplicate share          | `UNIQUE` constraint → automatic 409                     |
+| Check                    | Pattern                                                                      |
+| ------------------------ | ---------------------------------------------------------------------------- |
+| IDOR on GET              | 404 for inaccessible files (not 403)                                         |
+| IDOR on mutation         | 404 if the caller cannot see the file; 403 if it is visible but not editable |
+| Owner injection via body | Always use JWT sub; ignore any `user_id` in body                             |
+| Visibility escalation    | Override `visibility` with current value for non-owners                      |
+| Duplicate share          | `UNIQUE` constraint → automatic 409                                          |
 
 ## Framework features used
 

@@ -75,17 +75,17 @@ applyMergePatch(doc, body, {
 
 Both checks collect **all** offending keys into one `ValidationException` (→ 422)
 via the validation collector, so the client sees every problem at once. A
-non-object patch body is itself a `422`.
+non-object `patch` argument also results in a `422`.
 
 ## Related helpers
 
-| Concern                  | Helper                                                                              |
-| ------------------------ | ----------------------------------------------------------------------------------- |
-| Owner-only (404)         | explicit guard + `ResourceNotFoundError`; `assertResourceOwner` answers 403 instead |
-| Conditional edit (412)   | `checkPreconditions` (`If-Match`)                                                   |
-| ETag generation          | `computeETag`                                                                       |
-| Lost-update guard (409)  | `assertRowsAffected`                                                                |
-| Collected error response | `createValidationCollector` (used inside)                                           |
+| Concern                  | Helper                                                                                   |
+| ------------------------ | ---------------------------------------------------------------------------------------- |
+| Owner-only (404)         | explicit guard + `ResourceNotFoundError`; `assertResourceOwner` results in a 403 instead |
+| Conditional edit (412)   | `checkPreconditions` (`If-Match`)                                                        |
+| ETag generation          | `computeETag`                                                                            |
+| Lost-update guard (409)  | `assertRowsAffected`                                                                     |
+| Collected error response | `createValidationCollector` (used internally)                                            |
 
 ## What NOT to do
 

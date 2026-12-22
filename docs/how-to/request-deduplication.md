@@ -4,7 +4,7 @@ category: api-design
 
 # Request Deduplication
 
-Prevent duplicate processing from network retries or double-clicks using an `Idempotency-Key` header. The server caches responses per key and replays them on retries.
+Use an `Idempotency-Key` header to prevent duplicate processing caused by network retries or double-clicks. The server caches responses per key and replays them on retries.
 
 ## Framework middleware
 
@@ -37,15 +37,15 @@ The middleware (for `POST`, `PUT` and `PATCH` by default; change with `methods`)
 2. Rejects a key longer than 128 characters with `422`.
 3. On the first request with a key: processes it normally and stores the response (status, body, content type) under caller scope + method + path + key. The response gets `X-Idempotent-Replay: false`.
 4. On a repeat request with the same key: replays the stored response with `X-Idempotent-Replay: true`.
-5. If the repeat request has a different body, answers `409 Conflict` (turn off with `requireBodyMatch: false`).
+5. On a repeat request with the same key but a different body: responds with `409 Conflict` (turn this check off with `requireBodyMatch: false`).
 
-**Caller scope.** Stored responses are scoped to the caller, so two users who happen to send the same key and body each get their own response. By default (`defaultIdempotencyScope`) the scope is the JWT `sub` that the bearer middleware sets; a bearer token without `sub` is scoped by the token itself, the built-in API key by `api_key`, and requests with no credential share one anonymous scope. The default reads the context, so mount the middleware on paths the auth middleware has already run for (paths under `bearerIncludePaths`). If you identify callers another way, pass `scope: (c) => …`.
+**Caller scope.** Stored responses are scoped to the caller, so two users who happen to send the same key and body each get their own response. By default (`defaultIdempotencyScope`) the scope is the JWT `sub` that the bearer middleware sets; a bearer token without `sub` is scoped by the token itself, the built-in API key by `api_key`, and requests with no credential share one anonymous scope. The default reads the context, so mount the middleware only on paths where the auth middleware has already run (paths under `bearerIncludePaths`). If you identify callers another way, pass `scope: (c) => …`.
 
 **Which responses are stored.** `2xx`–`4xx` responses are stored, so a retry after a `4xx` replays it; the client needs a new key to try again with a different body. `5xx` responses are not stored, so the client can retry the same key after a server error.
 
-**Concurrent repeats.** A request that arrives while the first one with the same key is still running waits for it, then is handled like a later repeat: replay, `409` if its body differs, or a fresh run if the first one ended in a `5xx`. That waiting works within one process only.
+**Concurrent repeats.** A request that arrives while the first one with the same key is still running waits for it, then is handled like a later repeat: replay, `409` if its body differs, or a fresh run if the first one ended in a `5xx`. This waiting works only within a single process.
 
-In 0.3.1 and earlier ([#199](https://github.com/hideyukiMORI/nene2-node/issues/199)) the middleware had no caller scope, stored `5xx` responses, and replayed to a waiting repeat without comparing bodies. On 0.3.1, put something user-specific in the key.
+In 0.3.1 and earlier ([#199](https://github.com/hideyukiMORI/nene2-node/issues/199)) the middleware had no caller scope, stored `5xx` responses, and replayed the stored response to a waiting repeat without comparing bodies. On those versions, put something user-specific in the key.
 
 `FileIdempotencyStorage` never expires records, so clean up its directory yourself.
 
@@ -66,7 +66,7 @@ CREATE TABLE idempotency_keys (
 );
 ```
 
-Reserve the key with an INSERT **before** doing the work. A SELECT-then-process flow lets two concurrent requests with the same key both miss the cache and both process the payment; the UNIQUE constraint on the reservation makes only one of them proceed.
+Reserve the key with an INSERT **before** doing the work. A SELECT-then-process flow lets two concurrent requests with the same key both miss the cache and both process the payment; the UNIQUE constraint on the reservation lets only one of them proceed.
 
 ```ts
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
@@ -152,7 +152,7 @@ app.post('/payments', async (c) => {
 | Practice             | Reason                                                                                                  |
 | -------------------- | ------------------------------------------------------------------------------------------------------- |
 | Use UUID v4 for keys | Prevents guessable keys that could be used to probe other users' operations                             |
-| TTL 24 hours         | Balance retry window vs storage cost                                                                    |
+| TTL 24 hours         | Balances the retry window against storage cost                                                          |
 | Scope keys per user  | Store `(user_id, idempotency_key)` if keys could collide across users (the middleware scopes by caller) |
 | Body hash check      | Verify the request body matches the original before replaying (the middleware does this by default)     |
 

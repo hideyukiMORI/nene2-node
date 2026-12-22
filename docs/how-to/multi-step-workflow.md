@@ -4,7 +4,7 @@ category: product
 
 # Multi-Step Workflow
 
-Sequential approval workflow where each step must be approved before advancing. Steps are ordered and tracked; each run has a status governed by a state machine.
+A sequential approval workflow in which each step must be approved before the run advances to the next one. Steps are ordered and tracked; each run has a status governed by a state machine.
 
 ## Schema
 
@@ -85,7 +85,7 @@ async addStep(workflowId: number, name: string): Promise<WorkflowStep> {
 }
 ```
 
-Two concurrent `addStep` calls can compute the same `nextOrder`; the second INSERT then hits `UNIQUE (workflow_id, step_order)` and the framework answers `409 Conflict`, so the client can retry.
+Two concurrent `addStep` calls can compute the same `nextOrder`; the second INSERT then violates `UNIQUE (workflow_id, step_order)` and the framework responds with `409 Conflict`, so the client can retry.
 
 ## Errors
 

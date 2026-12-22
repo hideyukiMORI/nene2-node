@@ -30,16 +30,16 @@ What it does, in order:
 
 Middleware order (see [Middleware pipeline](../development/middleware-pipeline.md)):
 
-| Order | Middleware                  | Active when                                                                                                                                        |
-| ----- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1     | Request id (`X-Request-Id`) | Always. A valid 32-character hex id from the client is reused; otherwise a new one is generated.                                                   |
-| 2     | Security headers            | Always. `Strict-Transport-Security` is added only when `settings.appEnv` is `production`.                                                          |
-| 3     | Request logging             | `settings.requestLoggingEnabled`. Excludes `settings.requestLoggingExcludePaths`, or `/health` when that list is empty.                            |
-| 4     | CORS                        | Always registered; does nothing while `settings.corsAllowedOrigins` is empty.                                                                      |
-| 5     | Request size limit          | Always. Rejects a body above `settings.requestMaxBodyBytes` with `413`: by `Content-Length`, or by counting a chunked body.                        |
-| 6     | Throttle                    | `settings.throttleLimit` is set. Uses in-memory storage and the IP key. Excludes `settings.throttleExcludePaths`, or `/health` when that is empty. |
-| 7     | Machine API key             | Protects `/machine/health` only, with the `X-NENE2-API-Key` header.                                                                                |
-| 8     | Bearer token                | Paths equal to or below an entry of `bearerIncludePaths` (plus the example paths when examples are on).                                            |
+| Order | Middleware                  | Active when                                                                                                                                                                |
+| ----- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | Request id (`X-Request-Id`) | Always. A valid 32-character hex id from the client is reused; otherwise a new one is generated.                                                                           |
+| 2     | Security headers            | Always. `Strict-Transport-Security` is added only when `settings.appEnv` is `production`.                                                                                  |
+| 3     | Request logging             | `settings.requestLoggingEnabled` is `true`. Excludes `settings.requestLoggingExcludePaths`, or `/health` when that list is empty.                                          |
+| 4     | CORS                        | Always registered; does nothing while `settings.corsAllowedOrigins` is empty.                                                                                              |
+| 5     | Request size limit          | Always. Rejects a body above `settings.requestMaxBodyBytes` with `413`: by `Content-Length`, or by counting a chunked body.                                                |
+| 6     | Throttle                    | `settings.throttleLimit` is set. Uses in-memory storage, with the client IP address as the key. Excludes `settings.throttleExcludePaths`, or `/health` when that is empty. |
+| 7     | Machine API key             | Protects `/machine/health` only, with the `X-NENE2-API-Key` header.                                                                                                        |
+| 8     | Bearer token                | Paths equal to or below an entry of `bearerIncludePaths` (plus the example paths when examples are on).                                                                    |
 
 Errors thrown from routes go to [`resolveHttpError()`](errors.md#resolvehttperror). The handler list
 is the four framework handlers first (see [Errors](errors.md#handlers-registered-by-createapp)), then
@@ -84,10 +84,10 @@ console.log(settings.serviceName, database?.backend);
 | -------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `settings`           | `AppSettings`                       | `loadAppSettings()`                                                                                                                                                     |
 | `healthChecks`       | `readonly HealthCheck[]`            | `[]`. Synchronous checks; `createApp()` wraps them for the async health route.                                                                                          |
-| `machineApiKey`      | `string \| undefined`               | `settings.machineApiKey`. When neither is set, `/machine/health` answers `401`.                                                                                         |
+| `machineApiKey`      | `string \| undefined`               | `settings.machineApiKey`. When neither is set, `/machine/health` returns `401`.                                                                                         |
 | `tokenVerifier`      | `TokenVerifier \| undefined`        | A `LocalBearerTokenVerifier` built from `settings.localJwtSecret`, or none when that is unset.                                                                          |
 | `domainHandlers`     | `readonly DomainExceptionHandler[]` | `[]`. Appended after the framework handlers.                                                                                                                            |
-| `bearerIncludePaths` | `readonly string[]`                 | `[]`. Path prefixes that require a Bearer token, matched per segment (`/orders` covers `/orders/1`, not `/orders-archive`). With no verifier, these paths answer `401`. |
+| `bearerIncludePaths` | `readonly string[]`                 | `[]`. Path prefixes that require a Bearer token, matched per segment (`/orders` covers `/orders/1`, not `/orders-archive`). With no verifier, these paths return `401`. |
 | `includeExamples`    | `boolean`                           | `settings.includeExamples`                                                                                                                                              |
 | `noteRepository`     | (internal type)                     | Repository for the reference note routes. Only used when examples are on.                                                                                               |
 | `tagRepository`      | (internal type)                     | Repository for the reference tag routes. Only used when examples are on.                                                                                                |
