@@ -19,6 +19,8 @@ Last updated: 2026-05-29
 
 ## Next
 
+- **Docs review items** — [#210](https://github.com/hideyukiMORI/nene2-node/issues/210): 3 items from the English proofreading pass (2 headings, 1 statement to check against the code).
+
 - **FT178–349 catalog actionable bucket is complete** — 🔧new (5) + 🔒 framework (6) done; auth-flow 🔒 reclassified app-domain; 📄 already documented. See [catalog Progress](../field-trials/ft178-349-catalog.md).
 - **Optional next phases:** scope a new FT range (PHP FT350+), or 0.2.0 planning (`docs/milestones/semver-0.2.0-breaking-inventory.md`, 5 draft candidates).
 
