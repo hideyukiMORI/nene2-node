@@ -98,7 +98,7 @@ const { app } = await createApp({
 });
 ```
 
-`bearerIncludePaths` requires a valid token for **every** method under the prefix. To keep `GET /collections/:id` open to anonymous callers (public collections), leave that route out of the bearer prefixes and, when an `Authorization` header is present, verify it yourself with the same `TokenVerifier` you give `createApp` (for example `await verifier.verify(token)`) to learn the caller's `sub`.
+`bearerIncludePaths` requires a valid token for **every** method under the prefix. To keep `GET /collections/:id` open to anonymous callers (public collections), leave `/collections` out of the bearer prefixes and verify the token yourself in every `/collections` handler (on this `GET`, only when an `Authorization` header is present) with the same `TokenVerifier` you give `createApp` (for example `await verifier.verify(token)`) to learn the caller's `sub`.
 
 ## Idempotent item add (201 / 200)
 

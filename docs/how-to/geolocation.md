@@ -33,7 +33,7 @@ Register `/places/nearby` and `/places/bbox` **before** `/places/:id` — otherw
 
 ## Haversine distance
 
-SQLite has no trigonometric functions. Compute distance in TypeScript after a bounding-box SQL pre-filter:
+SQLite has trigonometric functions only in builds with its math functions enabled, so compute distance in TypeScript after a bounding-box SQL pre-filter:
 
 ```ts
 const EARTH_RADIUS_KM = 6371.0;

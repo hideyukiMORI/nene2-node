@@ -1,6 +1,6 @@
 # API reference
 
-Reference for the public API of `@hideyukimori/nene2-framework` 0.3.1: every name exported from the
+Reference for the public API of `@hideyukimori/nene2-framework` 0.3.2: every name exported from the
 package entry point. Anything not listed here (for example the reference `/examples` code) is not part
 of the public API.
 
@@ -172,7 +172,7 @@ every other export is Stable.
 | [`webhookSignatureMiddleware`](security.md#webhooksignaturemiddleware)  | function | Stable    | Verify HMAC-SHA256 webhook signatures and timestamps                                     |
 | [`WebhookSignatureOptions`](security.md#webhooksignatureoptions)        | type     | Stable    | Secret, headers, replay window and paths for webhook checks                              |
 
-### Middleware (31)
+### Middleware (32)
 
 | Export                                                                                           | Kind     | Stability    | Purpose                                                                       |
 | ------------------------------------------------------------------------------------------------ | -------- | ------------ | ----------------------------------------------------------------------------- |

@@ -12,17 +12,17 @@ injection, signed/padded strings, hex literals, integer overflow, and ReDoS prob
 `Number.parseInt("10.5", 10)` silently returns `10` — accepting a float that should be
 rejected. Similar surprises:
 
-| Input         | `parseInt` result | Correct response |
-| ------------- | ----------------- | ---------------- |
-| `"10.5"`      | `10`              | 422 invalid_type |
-| `"1e2"`       | `1`               | 422 invalid_type |
-| `"+10"`       | `10`              | 422 invalid_type |
-| `" 10"`       | `10`              | 422 invalid_type |
-| `"0x10"`      | `0`               | 422 invalid_type |
-| `"10abc"`     | `10`              | 422 invalid_type |
-| `"1".×50+"x"` | `1`               | 422, < 10 ms     |
+| Input        | `parseInt` result | Correct response |
+| ------------ | ----------------- | ---------------- |
+| `"10.5"`     | `10`              | 422 invalid_type |
+| `"1e2"`      | `1`               | 422 invalid_type |
+| `"+10"`      | `10`              | 422 invalid_type |
+| `" 10"`      | `10`              | 422 invalid_type |
+| `"0x10"`     | `0`               | 422 invalid_type |
+| `"10abc"`    | `10`              | 422 invalid_type |
+| `"1"×50+"x"` | `1.11…e+49`       | 422, < 10 ms     |
 
-These silent coercions allow clients to bypass range checks (e.g., `limit=0.5` passes
+These silent coercions allow clients to bypass range checks (e.g., `limit=1.5` passes
 `>= 1` with `parseInt`) and leak parsing behaviour.
 
 ## Solution: digit-only O(n) check

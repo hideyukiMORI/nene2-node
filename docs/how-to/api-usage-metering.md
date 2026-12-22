@@ -30,12 +30,12 @@ CREATE INDEX idx_usage_events_user_day ON usage_events (user_id, day_key);
 
 ## Endpoints
 
-| Method | Path                     | Auth  |
-| ------ | ------------------------ | ----- |
-| `POST` | `/quotas`                | Admin |
-| `GET`  | `/quotas/:userId`        | Self  |
-| `POST` | `/quota-check`           | Any   |
-| `GET`  | `/usage/:userId/summary` | Self  |
+| Method | Path                     | Auth          |
+| ------ | ------------------------ | ------------- |
+| `POST` | `/quotas`                | Admin         |
+| `GET`  | `/quotas/:userId`        | Self          |
+| `POST` | `/quota-check`           | Any           |
+| `GET`  | `/usage/:userId/summary` | Self or admin |
 
 ## Day key
 
@@ -45,7 +45,7 @@ function todayKey(): string {
 }
 ```
 
-## Quota check middleware
+## Quota check function
 
 ```ts
 async function checkAndRecordUsage(userId: string, endpoint: string): Promise<void> {
