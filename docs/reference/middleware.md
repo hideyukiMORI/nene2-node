@@ -242,11 +242,12 @@ See [Request deduplication](../how-to/request-deduplication.md).
 
 ### `IdempotencyOptions`
 
-| Option             | Type                 | Default                            |
-| ------------------ | -------------------- | ---------------------------------- |
-| `storage`          | `IdempotencyStorage` | a new `InMemoryIdempotencyStorage` |
-| `methods`          | `readonly string[]`  | `['POST', 'PUT', 'PATCH']`         |
-| `requireBodyMatch` | `boolean`            | `true`                             |
+| Option             | Type                                  | Default                            |
+| ------------------ | ------------------------------------- | ---------------------------------- |
+| `storage`          | `IdempotencyStorage`                  | a new `InMemoryIdempotencyStorage` |
+| `methods`          | `readonly string[]`                   | `['POST', 'PUT', 'PATCH']`         |
+| `requireBodyMatch` | `boolean`                             | `true`                             |
+| `scope`            | `(c: Context) => string \| undefined` | `defaultIdempotencyScope`          |
 
 ### `idempotencyMiddleware`
 
@@ -261,18 +262,25 @@ Applies to requests whose method is in `methods` and that carry a non-empty `Ide
 Other requests pass through.
 
 - A key longer than 128 characters → `422` Problem Details type `validation-failed`.
-- The record is stored under `` `${method}:${path}:${key}` ``. The key is not combined with the
-  caller's identity; if clients can choose overlapping keys, include something user-specific in the
-  key or the path.
+- The record is stored under the caller scope, method, path and key (each URI-encoded, joined
+  with `:`). The scope comes from the `scope` option; see `defaultIdempotencyScope` below. Two
+  callers in different scopes never see each other's responses for the same key. Mount the
+  middleware after the auth middleware so the scope can be read.
 - First request with a key: the route runs, and its response (status, body, `Content-Type`) is
-  stored whatever the status code, together with the SHA-256 of the request body. The response gets
+  stored together with the SHA-256 of the request body, unless the status is `5xx`. A `5xx` is not
+  stored, so a retry with the same key runs the route again. The response gets
   `X-Idempotent-Replay: false`.
 - Repeat with the same body: the stored response is returned with `X-Idempotent-Replay: true`. Only
   `Content-Type` and `X-Idempotent-Replay` headers are sent; other headers of the first response are
   not replayed.
 - Repeat with a different body and `requireBodyMatch: true` → `409` Problem Details type `conflict`.
 - A repeat that arrives while the first request is still running, in the same process, waits for it
-  and then returns the stored response.
+  and is then treated like any later repeat: the stored response, `409` if its body differs, or a
+  fresh run if the first request ended in a `5xx`.
+
+> 0.3.1 and earlier keyed records by method, path and key only (no caller scope), stored `5xx`
+> responses, and replayed to a waiting repeat without comparing bodies. Changed in
+> [#199](https://github.com/hideyukiMORI/nene2-node/issues/199).
 
 ```ts
 import {
@@ -290,6 +298,26 @@ app.use(
 );
 app.post('/payments', (c) => c.json({ id: crypto.randomUUID() }, 201));
 ```
+
+### `defaultIdempotencyScope`
+
+```ts
+function defaultIdempotencyScope(c: Context): string | undefined;
+```
+
+The default `scope`. It reads what the framework's auth middlewares set on the context:
+
+| Context                                          | Scope                                          |
+| ------------------------------------------------ | ---------------------------------------------- |
+| `authClaims.sub` is a non-empty string (bearer)  | `sub:<sub>`                                    |
+| `credentialType` is `'bearer'`, no `sub` claim   | `bearer:<SHA-256 of the Authorization header>` |
+| `credentialType` is `'api_key'` (one shared key) | `api_key`                                      |
+| any other non-empty `credentialType`             | `credential:<credentialType>`                  |
+| nothing set (anonymous)                          | `undefined` — the shared anonymous scope       |
+
+Pass your own `scope` when callers are identified some other way (a session, a tenant header your
+middleware has verified). Returning `undefined` or `''` puts the request in the anonymous scope,
+which all anonymous callers share.
 
 ### `requestBodyHash`
 

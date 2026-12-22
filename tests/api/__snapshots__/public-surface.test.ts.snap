@@ -40,6 +40,7 @@ exports[`public API surface > matches the committed snapshot 1`] = `
   "createTransactionAbortedHandler",
   "createValidationCollector",
   "createVersionConflictHandler",
+  "defaultIdempotencyScope",
   "DomainError",
   "escapeLikePattern",
   "FetchMcpHttpClient",

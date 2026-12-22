@@ -15,8 +15,9 @@ When `includeExamples` is `false` (production default), example routes are not r
 
 Things to know:
 
-- `bearerIncludePaths` entries are **prefixes** (`/orders` also covers `/orders/42` and `/orders-archive`). A route that reads `c.get('authClaims')` must be under one of them; otherwise the middleware never runs and `authClaims` is `undefined`.
+- `bearerIncludePaths` entries are **path prefixes matched on segment boundaries**: `/orders` covers `/orders` and `/orders/42`, but not `/orders-archive` (0.3.1 and earlier matched any string prefix, so `/orders` also covered `/orders-archive`; list such paths explicitly if you relied on that). A route that reads `c.get('authClaims')` must be under one of them; otherwise the middleware never runs and `authClaims` is `undefined`.
 - If a request hits a Bearer path and no verifier is configured (no `tokenVerifier` option and no `NENE2_LOCAL_JWT_SECRET`), the answer is **401** with detail `Bearer token authentication is required but not configured.`
+- Mount `idempotencyMiddleware` on routes under these prefixes: its default cache scope is the JWT `sub` the bearer middleware sets, so two users sending the same `Idempotency-Key` never see each other's responses (see [Request deduplication](../how-to/request-deduplication.md)).
 - The API-key middleware is internal: it protects exactly `/machine/health` and is not exported. To protect your own routes with an API key, write a small middleware of your own (compare with `crypto.timingSafeEqual`).
 
 ## Custom apps

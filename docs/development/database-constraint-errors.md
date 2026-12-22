@@ -37,4 +37,4 @@ Errors wrapped one level with `cause` (e.g. `new Error('query failed', { cause: 
 
 ## Idempotency
 
-`idempotencyMiddleware(problems, options)` stores responses in `InMemoryIdempotencyStorage` by default (single process, lost on restart). Production apps with more than one process should pass `storage: new RedisIdempotencyStorage(client)` or `FileIdempotencyStorage`. Reusing a key with a different body returns **409** (`requireBodyMatch`, default `true`). See [request-deduplication.md](../how-to/request-deduplication.md).
+`idempotencyMiddleware(problems, options)` stores responses in `InMemoryIdempotencyStorage` by default (single process, lost on restart). Production apps with more than one process should pass `storage: new RedisIdempotencyStorage(client)` or `FileIdempotencyStorage`. Records are scoped to the caller (JWT `sub` by default) and `5xx` responses are not stored. Reusing a key with a different body returns **409** (`requireBodyMatch`, default `true`). See [request-deduplication.md](../how-to/request-deduplication.md).

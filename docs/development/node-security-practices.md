@@ -31,6 +31,12 @@ Never use `Math.random()` for security-sensitive values.
 - `parsePaginationQuery` rejects `limit` above 100 (configurable with `maxLimit`) with a 422 — apply the same bound to new list endpoints.
 - Avoid `Object.assign` from raw `req` JSON into domain entities.
 
+## Body size, auth prefixes and idempotency
+
+- The body limit (`NENE2_NODE_REQUEST_MAX_BODY_BYTES`) applies to chunked bodies too: a body without `Content-Length` is counted as it is read and answered with **413** past the limit. In 0.3.1 and earlier only `Content-Length` was checked, so put a proxy limit in front if you run that version.
+- `bearerIncludePaths` entries match on path-segment boundaries: `/cart` protects `/cart` and `/cart/1`, not `/cartoons`. (0.3.1 and earlier: plain string prefix.)
+- `idempotencyMiddleware` scopes stored responses to the caller (JWT `sub` by default, see [request-deduplication.md](../how-to/request-deduplication.md)). Mount it after the auth middleware — on a path under `bearerIncludePaths` — or every caller shares the anonymous scope. In 0.3.1 and earlier records were not scoped, so use per-user keys there.
+
 ## Prototype pollution
 
 Do not merge unvalidated user objects into prototypes or global objects. Prefer readonly DTOs and explicit field mapping.

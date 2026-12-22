@@ -42,11 +42,11 @@ At minimum:
 ## Request size
 
 - Default body limit **1 MiB** unless OpenAPI documents otherwise.
-- Reject oversized bodies with Problem Details before handler runs.
+- Reject oversized bodies with Problem Details before handler runs. The built-in limit checks `Content-Length` and counts the bytes of a chunked body; 0.3.1 and earlier checked `Content-Length` only.
 
 ## Authentication extension points
 
-- **Bearer JWT** — `bearerTokenMiddleware` with default `includePaths`: `/examples/protected`, `/examples/notes`, `/examples/tags` (when examples enabled). Options also support `excludePaths` when `includePaths` is empty. Requires `NENE2_LOCAL_JWT_SECRET` (dev) or `createJoseJwtVerifier` (production). Verifier: `LocalBearerTokenVerifier` (HS256) or async JWKS.
+- **Bearer JWT** — `bearerTokenMiddleware` with default `includePaths`: `/examples/protected`, `/examples/notes`, `/examples/tags` (when examples enabled). `includePaths` entries match on path-segment boundaries (`/cart` does not cover `/cartoons`). Options also support `excludePaths` (exact paths) when `includePaths` is empty. Requires `NENE2_LOCAL_JWT_SECRET` (dev) or `createJoseJwtVerifier` (production). Verifier: `LocalBearerTokenVerifier` (HS256) or async JWKS.
 - **API key** — `apiKeyAuthMiddleware` on `/machine/health`. Requires `NENE2_MACHINE_API_KEY` header `X-Api-Key`.
 - Composite auth: public vs Bearer vs API key routes — see `composite-auth.md`.
 

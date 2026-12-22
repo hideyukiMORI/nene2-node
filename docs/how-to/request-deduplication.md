@@ -25,7 +25,8 @@ const storage = new FileIdempotencyStorage('./data/idempotency');
 // const redis = await createRedisKeyValueClientFromUrl(process.env['REDIS_URL']!);
 // const storage = new RedisIdempotencyStorage(redis);
 
-// `app` and `problems` come from `createApp()`.
+// `app` and `problems` come from `createApp({ bearerIncludePaths: ['/payments', '/orders'] })`,
+// so the bearer middleware runs first and the cache is scoped to the caller's JWT `sub`.
 app.use('/payments', idempotencyMiddleware(problems, { storage }));
 app.use('/orders', idempotencyMiddleware(problems, { storage }));
 ```
@@ -34,11 +35,19 @@ The middleware (for `POST`, `PUT` and `PATCH` by default; change with `methods`)
 
 1. Passes the request through unchanged when there is no `Idempotency-Key` header. If your endpoint requires the header, check for it yourself.
 2. Rejects a key longer than 128 characters with `422`.
-3. On the first request with a key: processes it normally and stores the response (status, body, content type) under method + path + key. The response gets `X-Idempotent-Replay: false`.
+3. On the first request with a key: processes it normally and stores the response (status, body, content type) under caller scope + method + path + key. The response gets `X-Idempotent-Replay: false`.
 4. On a repeat request with the same key: replays the stored response with `X-Idempotent-Replay: true`.
 5. If the repeat request has a different body, answers `409 Conflict` (turn off with `requireBodyMatch: false`).
 
-Every response is stored, including `4xx` and `5xx` responses, so a retry after a failure replays the failure instead of running the handler again; the client needs a new key to retry. A request that arrives while the first one with the same key is still running waits for it and then gets the replay; that waiting works within one process only. `FileIdempotencyStorage` never expires records, so clean up its directory yourself.
+**Caller scope.** Stored responses are scoped to the caller, so two users who happen to send the same key and body each get their own response. By default (`defaultIdempotencyScope`) the scope is the JWT `sub` that the bearer middleware sets; a bearer token without `sub` is scoped by the token itself, the built-in API key by `api_key`, and requests with no credential share one anonymous scope. The default reads the context, so mount the middleware on paths the auth middleware has already run for (paths under `bearerIncludePaths`). If you identify callers another way, pass `scope: (c) => …`.
+
+**Which responses are stored.** `2xx`–`4xx` responses are stored, so a retry after a `4xx` replays it; the client needs a new key to try again with a different body. `5xx` responses are not stored, so the client can retry the same key after a server error.
+
+**Concurrent repeats.** A request that arrives while the first one with the same key is still running waits for it, then is handled like a later repeat: replay, `409` if its body differs, or a fresh run if the first one ended in a `5xx`. That waiting works within one process only.
+
+In 0.3.1 and earlier ([#199](https://github.com/hideyukiMORI/nene2-node/issues/199)) the middleware had no caller scope, stored `5xx` responses, and replayed to a waiting repeat without comparing bodies. On 0.3.1, put something user-specific in the key.
+
+`FileIdempotencyStorage` never expires records, so clean up its directory yourself.
 
 ## Manual implementation (custom schema)
 
@@ -140,18 +149,19 @@ app.post('/payments', async (c) => {
 
 ## Key recommendations
 
-| Practice               | Reason                                                                                              |
-| ---------------------- | --------------------------------------------------------------------------------------------------- |
-| Use UUID v4 for keys   | Prevents guessable keys that could be used to probe other users' operations                         |
-| TTL 24 hours           | Balance retry window vs storage cost                                                                |
-| Key is per-user scoped | Store `(user_id, idempotency_key)` if keys could collide across users                               |
-| Body hash check        | Verify the request body matches the original before replaying (the middleware does this by default) |
+| Practice               | Reason                                                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------------------------------- |
+| Use UUID v4 for keys   | Prevents guessable keys that could be used to probe other users' operations                             |
+| TTL 24 hours           | Balance retry window vs storage cost                                                                    |
+| Key is per-user scoped | Store `(user_id, idempotency_key)` if keys could collide across users (the middleware scopes by caller) |
+| Body hash check        | Verify the request body matches the original before replaying (the middleware does this by default)     |
 
 ## Framework features used
 
 | Feature                | Import                                        |
 | ---------------------- | --------------------------------------------- |
 | Idempotency middleware | `idempotencyMiddleware`, `IdempotencyOptions` |
+| Default caller scope   | `defaultIdempotencyScope`                     |
 | File storage           | `FileIdempotencyStorage`                      |
 | Redis storage          | `RedisIdempotencyStorage`                     |
 | In-memory storage      | `InMemoryIdempotencyStorage` (the default)    |

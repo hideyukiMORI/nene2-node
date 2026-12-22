@@ -11,7 +11,36 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 
 ## [Unreleased]
 
-_No changes yet._
+### Security
+
+- `idempotencyMiddleware` scopes stored responses to the caller. The cache key now includes a
+  scope from the new `scope` option; the default, `defaultIdempotencyScope`, uses the JWT `sub`
+  set by the bearer middleware (`bearer:<token hash>` for a token without `sub`, `api_key` for
+  the built-in API key, one shared anonymous scope otherwise). Before, two callers who sent the
+  same `Idempotency-Key` and body to the same path received each other's cached response.
+  Records stored by 0.3.1 are not found under the new keys (#199).
+- `idempotencyMiddleware`: a request that waited for an in-flight request with the same key now
+  gets `409` when its body differs, instead of the first request's response (#199).
+- `idempotencyMiddleware` no longer stores `5xx` responses, so a client can retry the same key
+  after a server error. `2xx`–`4xx` responses are stored and replayed as before (#199).
+- Bearer `includePaths` / `createApp({ bearerIncludePaths })` match on path-segment boundaries:
+  `/cart` covers `/cart` and `/cart/1` but no longer `/cartoons`. An entry ending in `/` covers
+  only the paths below it. `webhookSignatureMiddleware` `protectedPaths` uses the same matcher
+  (unchanged except for entries ending in `/`) (#199).
+- The request body limit (`NENE2_NODE_REQUEST_MAX_BODY_BYTES`) now applies to bodies without
+  `Content-Length` (chunked transfer): the bytes are counted as they are read and the request
+  gets the same `413` Problem Details past the limit. A body within the limit is buffered and
+  stays readable by handlers. Before, a chunked body passed any limit (#199).
+
+### Added
+
+- `defaultIdempotencyScope` export and `IdempotencyOptions.scope` (Experimental) (#199).
+
+### Changed
+
+- `idempotencyMiddleware` storage keys are now `scope:method:path:key` with each part
+  URI-encoded (was `method:path:key`). `IdempotencyStorage` / `IdempotencyRecord` are
+  unchanged, so custom storages keep working (#199).
 
 ## [0.3.1] - 2026-12-22
 
