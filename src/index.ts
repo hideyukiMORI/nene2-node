@@ -24,6 +24,8 @@ export {
   type ProblemDetailsFactory,
   type ValidationErrorItem,
 } from './http/problem-details.js';
+export { parseJsonObjectBody } from './http/parse-json-body.js';
+export { JsonBodyParseException } from './http/json-body-parse-exception.js';
 export { parsePaginationQuery, type PaginationQuery } from './http/pagination-query.js';
 export { parseCursorQuery, type CursorQuery } from './http/cursor-query.js';
 export {

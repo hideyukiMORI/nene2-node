@@ -11,7 +11,28 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 
 ## [Unreleased]
 
-_No changes yet._
+### Security
+
+- `runTransaction` no longer copies the original error message into `TransactionAbortedError`
+  for unexpected errors (driver errors, bugs). The 422 `transaction-aborted` response now says
+  "The transaction was rolled back." instead of, for example, `no such table: …`. The original
+  error stays in `cause`, and is printed when `APP_DEBUG` is on. A `TransactionAbortedError`
+  or other `DomainError` you throw yourself is passed through unchanged (#199).
+- `checkUrlSafety` / `isPrivateIp` also reject 100.64.0.0/10 (shared address space),
+  192.0.0.0/24, 198.18.0.0/15, multicast and reserved IPv4, IPv4-compatible IPv6 (`::a.b.c.d`),
+  NAT64 (`64:ff9b::/96`, `64:ff9b:1::/48`), 6to4 (`2002::/16`) with a private embedded address,
+  IPv6 multicast and `2001:db8::/32`. IPv6 literals are now parsed instead of matched by
+  prefix, so non-canonical forms such as `0:0:0:0:0:0:0:1` are classified correctly. Also blocked:
+  `localhost.` / `*.localhost.` with a trailing dot, IPv4-translated `::ffff:0:a.b.c.d`, Teredo
+  `2001::/32` and `100::/64`; `isPrivateIp` accepts legacy IPv4 forms (`0177.0.0.1`, `127.1`) (#199).
+- `runTransaction` passes `ValidationException` and `JsonBodyParseException` through instead of
+  wrapping them, so their 422 field errors / 400 status are kept.
+
+### Added
+
+- `parseJsonObjectBody` and `JsonBodyParseException` are exported (Experimental). Use them in
+  your routes instead of `c.req.json()`: an empty, malformed or non-object body becomes a 400
+  `invalid-json` Problem Details response instead of a 500 (#199).
 
 ## [0.3.0] - 2026-05-29
 

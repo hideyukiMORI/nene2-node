@@ -51,56 +51,118 @@ function isPrivateIpv4(ip: string): boolean {
   if (parts.length !== 4 || !ipv4FromOctets(...parts)) {
     return false;
   }
-  const [a, b] = parts as [number, number, number, number];
-  if (a === 0 || a === 127 || a === 10) return true; // unspecified, loopback, RFC1918
-  if (a === 192 && b === 168) return true; // RFC1918
-  if (a === 172 && b >= 16 && b <= 31) return true; // RFC1918
+  const [a, b, c] = parts as [number, number, number, number];
+  if (a === 0 || a === 127 || a === 10) return true; // "this network", loopback, RFC 1918
+  if (a === 192 && b === 168) return true; // RFC 1918
+  if (a === 172 && b >= 16 && b <= 31) return true; // RFC 1918
   if (a === 169 && b === 254) return true; // link-local
+  if (a === 100 && b >= 64 && b <= 127) return true; // 100.64.0.0/10 shared address space (CGNAT)
+  if (a === 192 && b === 0 && c === 0) return true; // 192.0.0.0/24 IETF protocol assignments
+  if (a === 198 && (b === 18 || b === 19)) return true; // 198.18.0.0/15 benchmarking
+  if (a >= 224) return true; // multicast, reserved, broadcast
   return false;
+}
+
+/** Expand an IPv6 literal (optionally with a trailing dotted IPv4) to eight 16-bit groups. */
+function ipv6Groups(raw: string): number[] | null {
+  let ip = raw.toLowerCase();
+  const zone = ip.indexOf('%');
+  if (zone !== -1) ip = ip.slice(0, zone);
+  const dotted = /^(.*:)(\d+\.\d+\.\d+\.\d+)$/.exec(ip);
+  if (dotted) {
+    const octets = (dotted[2] as string).split('.').map((o) => Number(o));
+    if (!ipv4FromOctets(...octets)) return null;
+    const [o1, o2, o3, o4] = octets as [number, number, number, number];
+    ip = `${dotted[1] as string}${((o1 << 8) | o2).toString(16)}:${((o3 << 8) | o4).toString(16)}`;
+  }
+  const halves = ip.split('::');
+  if (halves.length > 2) return null;
+  const parse = (part: string): number[] | null => {
+    if (part === '') return [];
+    const groups = part.split(':');
+    if (!groups.every((g) => /^[0-9a-f]{1,4}$/.test(g))) return null;
+    return groups.map((g) => Number.parseInt(g, 16));
+  };
+  const head = parse(halves[0] as string);
+  const tail = halves.length === 2 ? parse(halves[1] as string) : [];
+  if (head === null || tail === null) return null;
+  if (halves.length === 1) return head.length === 8 ? head : null;
+  const missing = 8 - head.length - tail.length;
+  if (missing < 1) return null;
+  return [...head, ...Array<number>(missing).fill(0), ...tail];
+}
+
+function ipv4FromGroups(high: number, low: number): string {
+  return [(high >> 8) & 255, high & 255, (low >> 8) & 255, low & 255].join('.');
 }
 
 function isPrivateIpv6(raw: string): boolean {
-  const ip = raw.toLowerCase();
-  if (ip === '::1' || ip === '::') return true; // loopback, unspecified
-  if (
-    ip.startsWith('fe8') ||
-    ip.startsWith('fe9') ||
-    ip.startsWith('fea') ||
-    ip.startsWith('feb')
-  ) {
-    return true; // fe80::/10 link-local
+  const g = ipv6Groups(raw);
+  if (g === null) return false;
+  const [g0, g1, g2, g3, g4, g5, g6, g7] = g as [
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+  ];
+  const firstSixZero = g0 === 0 && g1 === 0 && g2 === 0 && g3 === 0 && g4 === 0 && g5 === 0;
+  if (firstSixZero) {
+    // ::, ::1 and deprecated IPv4-compatible ::a.b.c.d (treated like the embedded IPv4)
+    if (g6 === 0 && (g7 === 0 || g7 === 1)) return true;
+    return isPrivateIpv4(ipv4FromGroups(g6, g7));
   }
-  if (ip.startsWith('fc') || ip.startsWith('fd')) return true; // fc00::/7 unique-local
-
-  // IPv4-mapped (::ffff:a.b.c.d or its hex-normalised ::ffff:hhhh:hhhh form).
-  const mapped = /^::ffff:(.+)$/.exec(ip);
-  if (mapped) {
-    const tail = mapped[1] as string;
-    if (/^\d+\.\d+\.\d+\.\d+$/.test(tail)) {
-      return isPrivateIpv4(tail);
-    }
-    const hex = /^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(tail);
-    if (hex) {
-      const high = Number.parseInt(hex[1] as string, 16);
-      const low = Number.parseInt(hex[2] as string, 16);
-      const dotted = [(high >> 8) & 255, high & 255, (low >> 8) & 255, low & 255].join('.');
-      return isPrivateIpv4(dotted);
-    }
+  if (g0 === 0 && g1 === 0 && g2 === 0 && g3 === 0 && g4 === 0 && g5 === 0xffff) {
+    return isPrivateIpv4(ipv4FromGroups(g6, g7)); // IPv4-mapped ::ffff:a.b.c.d
   }
+  if (g0 === 0 && g1 === 0 && g2 === 0 && g3 === 0 && g4 === 0xffff && g5 === 0) {
+    return isPrivateIpv4(ipv4FromGroups(g6, g7)); // IPv4-translated ::ffff:0:a.b.c.d (SIIT)
+  }
+  if (g0 === 0x64 && g1 === 0xff9b && g2 === 0 && g3 === 0 && g4 === 0 && g5 === 0) {
+    return isPrivateIpv4(ipv4FromGroups(g6, g7)); // NAT64 well-known prefix 64:ff9b::/96
+  }
+  if (g0 === 0x64 && g1 === 0xff9b && g2 === 1) return true; // 64:ff9b:1::/48 local-use NAT64
+  if (g0 === 0x2001 && g1 === 0) return true; // 2001::/32 Teredo (embeds an obfuscated IPv4)
+  if (g0 === 0x100 && g1 === 0 && g2 === 0 && g3 === 0) return true; // 100::/64 discard
+  if (g0 === 0x2002) return isPrivateIpv4(ipv4FromGroups(g1, g2)); // 6to4 2002::/16
+  if ((g0 & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
+  if ((g0 & 0xfe00) === 0xfc00) return true; // fc00::/7 unique-local
+  if ((g0 & 0xff00) === 0xff00) return true; // ff00::/8 multicast
+  if (g0 === 0x2001 && g1 === 0xdb8) return true; // 2001:db8::/32 documentation
   return false;
 }
 
-/** True when `ip` (IPv4 or IPv6 literal) is loopback, private, link-local, or unspecified. */
+/**
+ * True when `ip` (IPv4 or IPv6 literal, including legacy IPv4 forms such as `0177.0.0.1` or
+ * `127.1`) is not a public unicast address: loopback, private,
+ * link-local, unspecified, shared (CGNAT), multicast or reserved — including IPv4 embedded in
+ * IPv6 (mapped, compatible, NAT64 and 6to4 forms).
+ */
 export function isPrivateIp(ip: string): boolean {
   const kind = isIP(ip);
   if (kind === 4) return isPrivateIpv4(ip);
   if (kind === 6) return isPrivateIpv6(ip);
-  const v4 = normaliseIpv4(ip);
+  const v4 = normaliseIpv4(ip) ?? canonicalIpv4(ip);
   return v4 !== null ? isPrivateIpv4(v4) : false;
 }
 
+/** Canonical dotted IPv4 for legacy forms the URL parser accepts (octal, short `127.1`), else null. */
+function canonicalIpv4(raw: string): string | null {
+  if (!/^[0-9a-fx.]+$/i.test(raw)) return null;
+  try {
+    const host = new URL(`http://${raw}/`).hostname;
+    return isIP(host) === 4 ? host : null;
+  } catch {
+    return null;
+  }
+}
+
 function isBlockedHost(host: string): boolean {
-  const lower = host.toLowerCase();
+  // A trailing dot (`localhost.`) is the same name in DNS; URL parsing keeps it.
+  const lower = host.toLowerCase().replace(/\.+$/, '');
   if (lower === 'localhost' || lower.endsWith('.localhost')) {
     return true;
   }
