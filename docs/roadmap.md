@@ -9,7 +9,7 @@ Node.js port of [NENE2](https://github.com/hideyukiMORI/NENE2) with **functional
 
 Ship `@hideyukimori/nene2-framework` where a team can run a NENE2-compatible API on Node without PHP — same JSON contracts, Node-idiomatic internals.
 
-**Current release:** [v0.3.1](https://github.com/hideyukiMORI/nene2-node/releases/tag/v0.3.1) (2026-12-22).
+**Current release:** [v0.3.2](https://github.com/hideyukiMORI/nene2-node/releases/tag/v0.3.2) (2026-12-22).
 
 | Principle           | Practice                                         |
 | ------------------- | ------------------------------------------------ |

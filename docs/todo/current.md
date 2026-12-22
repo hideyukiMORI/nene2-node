@@ -5,7 +5,7 @@ Last updated: 2026-05-29
 
 ## Published to npm
 
-- **npm latest:** [v0.3.1](https://github.com/hideyukiMORI/nene2-node/releases/tag/v0.3.1) — security fixes (`runTransaction` hides driver messages, SSRF guard covers CGNAT / NAT64 / 6to4 / trailing-dot localhost) and the exported JSON body parser (#199).
+- **npm latest:** [v0.3.2](https://github.com/hideyukiMORI/nene2-node/releases/tag/v0.3.2) — security fixes: idempotency scoped by caller, segment-boundary bearer `includePaths`, streamed body limit (#199).
 - **npm:** [v0.2.0](https://github.com/hideyukiMORI/nene2-node/releases/tag/v0.2.0) — first breaking release (ADR 0005): export removal, `executor`→`queryExecutor`, Node 24 LTS minimum, `TokenVerifier.verify`→Promise. Road-to-1.0 gate 1.
 - **npm:** [v0.1.26](https://github.com/hideyukiMORI/nene2-node/releases/tag/v0.1.26) — FT178–187 deep-FT phase: 11 new framework helpers
 - **npm:** [v0.1.23](https://github.com/hideyukiMORI/nene2-node/releases/tag/v0.1.23) — Redis integration test + CI service job (#110)
