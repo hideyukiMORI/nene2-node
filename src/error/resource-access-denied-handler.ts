@@ -13,7 +13,10 @@ export function createResourceAccessDeniedHandler(
     status: 403,
     detail: 'You do not have permission to access this resource.',
     extensionsFromError: (error) => {
-      const denied = error as ResourceAccessDeniedError;
+      if (!(error instanceof ResourceAccessDeniedError)) {
+        return {};
+      }
+      const denied = error;
       return { resource: denied.resourceLabel, resourceId: denied.resourceId };
     },
   });
