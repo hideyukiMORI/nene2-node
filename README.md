@@ -123,12 +123,15 @@ Roadmap: [docs/roadmap.md](docs/roadmap.md). Changelog: [CHANGELOG.md](CHANGELOG
 
 ## Documentation
 
-| Audience                | Start here                                                                         |
-| ----------------------- | ---------------------------------------------------------------------------------- |
-| Contributors            | [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md), [docs/workflow.md](docs/workflow.md) |
-| AI agents               | [AGENTS.md](AGENTS.md)                                                             |
-| Framework internals     | [docs/development/README.md](docs/development/README.md)                           |
-| Local dev routes & auth | [docs/development/local-development.md](docs/development/local-development.md)     |
+The user manual is published at **https://ayane.co.jp/en/docs/nene2-node/** (built from `docs/`).
+
+| Audience                | Start here                                                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Users (manual)          | [ayane.co.jp/en/docs/nene2-node](https://ayane.co.jp/en/docs/nene2-node/) — tutorial, guides, how-to, API reference |
+| Contributors            | [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md), [docs/workflow.md](docs/workflow.md)                                  |
+| AI agents               | [AGENTS.md](AGENTS.md)                                                                                              |
+| Framework internals     | [docs/development/README.md](docs/development/README.md)                                                            |
+| Local dev routes & auth | [docs/development/local-development.md](docs/development/local-development.md)                                      |
 
 ## Contributing
 
