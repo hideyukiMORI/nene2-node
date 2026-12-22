@@ -11,6 +11,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 
 ## [Unreleased]
 
+_No changes yet._
+
+## [0.3.1] - 2026-12-22
+
 ### Security
 
 - `runTransaction` no longer copies the original error message into `TransactionAbortedError`

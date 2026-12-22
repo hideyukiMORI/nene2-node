@@ -104,7 +104,7 @@ Relationship details: [docs/integrations/relationship-to-nene2.md](docs/integrat
 
 ## Current release
 
-**Latest (npm): [v0.3.0](https://github.com/hideyukiMORI/nene2-node/releases/tag/v0.3.0)** (2026-05-29) — adds distributed lock (`RedisLockStorage`, atomic acquire). Requires Node 24+.
+**Latest (npm): [v0.3.1](https://github.com/hideyukiMORI/nene2-node/releases/tag/v0.3.1)** (2026-12-22) — security fixes: `runTransaction` no longer exposes driver messages, wider SSRF guard; exports `parseJsonObjectBody`. Requires Node 24+.
 
 Highlights:
 
