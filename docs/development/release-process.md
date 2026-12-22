@@ -62,19 +62,21 @@ Two scripts (Phase 9 E9) encode the mechanical steps; both accept `--dry-run`.
 
 ## Current release status
 
-_Last reconciled: 2026-05-29._
+_Last reconciled: 2026-12-22._
 
-| Version  | State                                                                                           |
-| -------- | ----------------------------------------------------------------------------------------------- |
-| `0.3.0`  | ✅ Published — the current latest. Distributed lock (atomic `LockStorage`, `RedisLockStorage`). |
-| `0.2.0`  | ✅ Published — first breaking release (ADR 0005)                                                |
-| `0.1.26` | ✅ Published — FT178–187 deep-FT helpers                                                        |
-| `0.1.25` | ⚠️ Tag only (hand-cut, never published). FT177 work.                                            |
-| `0.1.24` | ⚠️ Tag only (hand-cut, never published). FT153 work.                                            |
+| Version  | State                                                                                                                                                  |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `0.3.1`  | ✅ Published — the current latest. Security fixes (`runTransaction` message exposure, SSRF ranges); exported JSON body parser (`parseJsonObjectBody`). |
+| `0.3.0`  | ✅ Published — distributed lock (atomic `LockStorage`, `RedisLockStorage`)                                                                             |
+| `0.2.0`  | ✅ Published — first breaking release (ADR 0005)                                                                                                       |
+| `0.1.26` | ✅ Published — FT178–187 deep-FT helpers                                                                                                               |
+| `0.1.25` | ⚠️ Tag only (hand-cut, never published). FT177 work.                                                                                                   |
+| `0.1.24` | ⚠️ Tag only (hand-cut, never published). FT153 work.                                                                                                   |
 
 Road-to-1.0 ([ADR 0004](../adr/0004-path-to-1.0.md)): gates 1 (0.2.0) & 2
 (contract coverage) done; gate 3 nearly done — `RedisLockStorage` ships
-Experimental in 0.3.0 for one cycle, then promotes (emptying the tier) → 1.0. The
+Experimental in 0.3.0 and `parseJsonObjectBody` / `JsonBodyParseException` in 0.3.1, each for one
+cycle, then they promote (emptying the tier) → 1.0. The
 orphan `v0.1.24`/`v0.1.25` tags remain historical markers — do not publish or
 delete; they are allowlisted in `scripts/check-release-safety.mjs`.
 

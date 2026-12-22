@@ -29,6 +29,8 @@ npm install @hideyukimori/nene2-framework @hono/node-server
 npm install -D typescript tsx @types/node
 ```
 
+These pages were written against `@hideyukimori/nene2-framework` 0.3.1. Later pages use `parseJsonObjectBody()`, which needs 0.3.1 or newer; `npm ls @hideyukimori/nene2-framework` shows the version you have.
+
 `@hono/node-server` provides `serve()`, which runs the app on Node's HTTP server. The framework does not re-export it, so you install it yourself.
 
 `tsx` runs TypeScript directly, so there is no build step during development.

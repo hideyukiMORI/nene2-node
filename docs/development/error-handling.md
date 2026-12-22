@@ -4,23 +4,38 @@
 
 ## Dispatch order
 
-| Order | Type                                        | Status      | Problem `type`                     |
-| ----- | ------------------------------------------- | ----------- | ---------------------------------- |
-| 1     | Invalid JSON in the built-in example routes | 400         | `invalid-json`                     |
-| 2     | `ValidationException`                       | 422         | `validation-failed` (+ `errors[]`) |
-| 3     | DB unique constraint                        | 409         | `conflict`                         |
-| 4     | DB foreign-key constraint                   | 422         | `validation-failed`                |
-| 5     | `DomainExceptionHandler` chain              | per handler | e.g. `not-found`                   |
-| 6     | Fallback                                    | 500         | `internal-server-error`            |
+| Order | Type                           | Status      | Problem `type`                     |
+| ----- | ------------------------------ | ----------- | ---------------------------------- |
+| 1     | `JsonBodyParseException`       | 400         | `invalid-json`                     |
+| 2     | `ValidationException`          | 422         | `validation-failed` (+ `errors[]`) |
+| 3     | DB unique constraint           | 409         | `conflict`                         |
+| 4     | DB foreign-key constraint      | 422         | `validation-failed`                |
+| 5     | `DomainExceptionHandler` chain | per handler | e.g. `not-found`                   |
+| 6     | Fallback                       | 500         | `internal-server-error`            |
 
 ## Malformed JSON in your routes
 
-The 400 `invalid-json` mapping (row 1) applies only to the framework's internal body parser, which is not exported. In your own routes, `await c.req.json()` on a malformed body throws a `SyntaxError`, which falls through to row 6: the client gets **500**, not 400.
+Read request bodies with `parseJsonObjectBody(c.req.raw)`. When the body is empty, is not valid JSON, or is not a JSON object, it throws `JsonBodyParseException`, which row 1 maps to **400** `invalid-json`. Nothing needs to be registered.
 
-Map it yourself — throw a dedicated error and register a handler for it:
+`await c.req.json()` is different: on a malformed body Hono throws a `SyntaxError`, which falls through to row 6, so the client gets **500**, not 400.
 
 ```typescript
-import type { Context } from 'hono';
+import { createApp, parseJsonObjectBody } from '@hideyukimori/nene2-framework';
+
+const { app } = await createApp();
+
+app.post('/orders', async (c) => {
+  const body = await parseJsonObjectBody(c.req.raw); // Record<string, unknown>
+  // validate body ...
+  return c.json({ received: body }, 201);
+});
+```
+
+## Your own error classes
+
+An error class of your own (for example `InsufficientStockError`) becomes a 500 unless a handler for it is in `domainHandlers`. Register one with `createSimpleDomainHandler()`:
+
+```typescript
 import {
   createApp,
   createProblemDetailsFactory,
@@ -29,15 +44,7 @@ import {
   loadAppSettings,
 } from '@hideyukimori/nene2-framework';
 
-class InvalidJsonError extends DomainError {}
-
-async function readJson(c: Context): Promise<unknown> {
-  try {
-    return await c.req.json();
-  } catch {
-    throw new InvalidJsonError('Request body contains invalid JSON.');
-  }
-}
+class InsufficientStockError extends DomainError {}
 
 const settings = loadAppSettings();
 const problems = createProblemDetailsFactory(settings.problemDetailsBaseUrl);
@@ -46,23 +53,21 @@ const { app } = await createApp({
   settings,
   domainHandlers: [
     createSimpleDomainHandler(problems, {
-      ExceptionClass: InvalidJsonError,
-      problemType: 'invalid-json',
-      title: 'Invalid JSON',
-      status: 400,
-      detail: 'Request body contains invalid JSON.',
+      ExceptionClass: InsufficientStockError,
+      problemType: 'conflict',
+      title: 'Conflict',
+      status: 409,
+      detailFromError: (error) => error.message,
     }),
   ],
 });
 
-app.post('/orders', async (c) => {
-  const body = await readJson(c);
-  // validate body ...
-  return c.json({ received: body }, 201);
+app.post('/orders', () => {
+  throw new InsufficientStockError('Not enough stock for this order.');
 });
 ```
 
-The same registration is needed for **any** error class of your own (for example an `OrderNotFoundError`): without a handler in `domainHandlers` it becomes a 500. For "not found" you can instead throw the built-in `ResourceNotFoundError(label, id)`, which is handled by default.
+For "not found" you can instead throw the built-in `ResourceNotFoundError(label, id)`, which is handled by default.
 
 ## Domain handlers
 
@@ -81,7 +86,7 @@ When examples are enabled, handlers for the example note/tag not-found errors co
 
 ## Debug mode
 
-When `NENE2_NODE_APP_DEBUG=true` (the default outside production), unexpected errors are printed to stderr and the 500 `detail` includes `Error.message`. Production must keep debug **false** to avoid leaking internals. With debug false, the framework does not log the exception at all; only the request log line (status 500, request id) remains.
+When `NENE2_NODE_APP_DEBUG=true` (the default outside production), unexpected errors are printed to stderr and the 500 `detail` includes `Error.message`. Debug mode also prints the `cause` of a `TransactionAbortedError`, which is where `runTransaction()` keeps the original error (see [Transactions](transactions.md)). Production must keep debug **false** to avoid leaking internals. With debug false, the framework does not log the exception at all; only the request log line (status 500, request id) remains.
 
 ## 404 routing
 

@@ -88,7 +88,7 @@ value verbatim.
 ## Conditional write — If-Match
 
 ```ts
-import { checkPreconditions } from '@hideyukimori/nene2-framework';
+import { checkPreconditions, parseJsonObjectBody } from '@hideyukimori/nene2-framework';
 
 app.put('/articles/:id', async (c) => {
   const article = repo.findById(c.req.param('id'));
@@ -104,7 +104,7 @@ app.put('/articles/:id', async (c) => {
     return failed;
   }
 
-  const updated = await repo.update(article.id, await c.req.json());
+  const updated = await repo.update(article.id, await parseJsonObjectBody(c.req.raw));
   const newEtag = computeETag(updated.title + updated.body + updated.updatedAt);
   return c.json(serialize(updated), 200, { ETag: newEtag, 'Last-Modified': updated.updatedAt });
 });

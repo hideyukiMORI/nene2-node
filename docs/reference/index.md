@@ -1,6 +1,6 @@
 # API reference
 
-Reference for the public API of `@hideyukimori/nene2-framework` 0.3.0: every name exported from the
+Reference for the public API of `@hideyukimori/nene2-framework` 0.3.1: every name exported from the
 package entry point. Anything not listed here (for example the reference `/examples` code) is not part
 of the public API.
 
@@ -18,7 +18,7 @@ and [`createThrottleStorageFromEnvAsync()`](middleware.md#createthrottlestoragef
 | Page                                        | Contents                                                                     |
 | ------------------------------------------- | ---------------------------------------------------------------------------- |
 | [Application and runtime](app.md)           | `createApp`, settings, health checks, shutdown, OpenAPI path, MCP client     |
-| [HTTP helpers](http.md)                     | Problem Details, pagination, sorting, ETags, merge patch                     |
+| [HTTP helpers](http.md)                     | Problem Details, JSON body parsing, pagination, sorting, ETags, merge patch  |
 | [Validation](validation.md)                 | Validation errors, collector, Unicode text checks                            |
 | [Errors and domain guards](errors.md)       | Error classes, handlers, `resolveHttpError`, ownership/tenant/version guards |
 | [Authentication and security](security.md)  | Bearer tokens, JWT verifiers, webhook signatures, SSRF guard                 |
@@ -48,11 +48,12 @@ The tiers come from [API stability](../STABILITY.md):
 - **Experimental** — may change in a patch release.
 
 Under 0.x, any change that requires edits in your code counts as breaking.
-Only `RedisLockStorage` is Experimental in 0.3.0; every other export is Stable.
+In 0.3.1, `RedisLockStorage`, `parseJsonObjectBody` and `JsonBodyParseException` are Experimental;
+every other export is Stable.
 
 ## All exports
 
-158 exports: 67 functions, 25 classes, 1 constant and 65 types.
+160 exports: 68 functions, 26 classes, 1 constant and 65 types.
 
 ### Application (19)
 
@@ -78,29 +79,31 @@ Only `RedisLockStorage` is Experimental in 0.3.0; every other export is Stable.
 | [`registerProcessShutdown`](app.md#registerprocessshutdown)                          | function | Stable    | Call `shutdown()` on SIGINT/SIGTERM, then exit                                      |
 | [`resolveOpenApiPath`](app.md#resolveopenapipath)                                    | function | Stable    | Absolute path to the NENE2 OpenAPI document                                         |
 
-### HTTP (19)
+### HTTP (21)
 
-| Export                                                               | Kind     | Stability | Purpose                                                                  |
-| -------------------------------------------------------------------- | -------- | --------- | ------------------------------------------------------------------------ |
-| [`applyMergePatch`](http.md#applymergepatch)                         | function | Stable    | Apply an RFC 7396 JSON Merge Patch with key rules                        |
-| [`checkNotModified`](http.md#checknotmodified)                       | function | Stable    | Answer a conditional GET with 304 when the client copy is current        |
-| [`checkPreconditions`](http.md#checkpreconditions)                   | function | Stable    | Check `If-Match` before a write (428/412)                                |
-| [`computeETag`](http.md#computeetag)                                 | function | Stable    | Strong SHA-256 ETag for a string                                         |
-| [`createProblemDetailsFactory`](http.md#createproblemdetailsfactory) | function | Stable    | Create an RFC 9457 Problem Details factory for a base URL                |
-| [`CursorQuery`](http.md#cursorquery)                                 | type     | Stable    | Parsed `cursor`/`limit`                                                  |
-| [`MergePatchOptions`](http.md#mergepatchoptions)                     | type     | Stable    | Immutable, allowed and default keys for `applyMergePatch()`              |
-| [`PaginationQuery`](http.md#paginationquery)                         | type     | Stable    | Parsed `limit`/`offset`                                                  |
-| [`parseCursorQuery`](http.md#parsecursorquery)                       | function | Stable    | Parse `cursor`/`limit` for cursor pagination                             |
-| [`parsePaginationQuery`](http.md#parsepaginationquery)               | function | Stable    | Parse and validate `limit`/`offset`                                      |
-| [`parseSortQuery`](http.md#parsesortquery)                           | function | Stable    | Parse `sort`/`order` against a column allowlist                          |
-| [`PreconditionOptions`](http.md#preconditionoptions)                 | type     | Stable    | Options for `checkPreconditions()`                                       |
-| [`ProblemDetailsBody`](http.md#problemdetailsbody)                   | type     | Stable    | Problem Details response body                                            |
-| [`ProblemDetailsFactory`](http.md#problemdetailsfactory)             | type     | Stable    | Builds Problem Details bodies and responses                              |
-| [`problemDetailsFromContext`](http.md#problemdetailsfromcontext)     | function | Stable    | Build a Problem Details response with `instance` set to the request path |
-| [`SortOrder`](http.md#sortorder-sortquery)                           | type     | Stable    | `'asc'` or `'desc'`                                                      |
-| [`SortQuery`](http.md#sortorder-sortquery)                           | type     | Stable    | Parsed sort column and direction                                         |
-| [`SortQueryOptions`](http.md#sortqueryoptions)                       | type     | Stable    | Allowlist and defaults for `parseSortQuery()`                            |
-| [`ValidationErrorItem`](http.md#validationerroritem)                 | type     | Stable    | One entry of the `errors` array in a Problem Details body                |
+| Export                                                               | Kind     | Stability    | Purpose                                                                  |
+| -------------------------------------------------------------------- | -------- | ------------ | ------------------------------------------------------------------------ |
+| [`applyMergePatch`](http.md#applymergepatch)                         | function | Stable       | Apply an RFC 7396 JSON Merge Patch with key rules                        |
+| [`checkNotModified`](http.md#checknotmodified)                       | function | Stable       | Answer a conditional GET with 304 when the client copy is current        |
+| [`checkPreconditions`](http.md#checkpreconditions)                   | function | Stable       | Check `If-Match` before a write (428/412)                                |
+| [`computeETag`](http.md#computeetag)                                 | function | Stable       | Strong SHA-256 ETag for a string                                         |
+| [`createProblemDetailsFactory`](http.md#createproblemdetailsfactory) | function | Stable       | Create an RFC 9457 Problem Details factory for a base URL                |
+| [`CursorQuery`](http.md#cursorquery)                                 | type     | Stable       | Parsed `cursor`/`limit`                                                  |
+| [`JsonBodyParseException`](http.md#jsonbodyparseexception)           | class    | Experimental | Thrown for an empty, malformed or non-object JSON body; becomes 400      |
+| [`MergePatchOptions`](http.md#mergepatchoptions)                     | type     | Stable       | Immutable, allowed and default keys for `applyMergePatch()`              |
+| [`PaginationQuery`](http.md#paginationquery)                         | type     | Stable       | Parsed `limit`/`offset`                                                  |
+| [`parseCursorQuery`](http.md#parsecursorquery)                       | function | Stable       | Parse `cursor`/`limit` for cursor pagination                             |
+| [`parseJsonObjectBody`](http.md#parsejsonobjectbody)                 | function | Experimental | Read the request body as a JSON object; 400 `invalid-json` otherwise     |
+| [`parsePaginationQuery`](http.md#parsepaginationquery)               | function | Stable       | Parse and validate `limit`/`offset`                                      |
+| [`parseSortQuery`](http.md#parsesortquery)                           | function | Stable       | Parse `sort`/`order` against a column allowlist                          |
+| [`PreconditionOptions`](http.md#preconditionoptions)                 | type     | Stable       | Options for `checkPreconditions()`                                       |
+| [`ProblemDetailsBody`](http.md#problemdetailsbody)                   | type     | Stable       | Problem Details response body                                            |
+| [`ProblemDetailsFactory`](http.md#problemdetailsfactory)             | type     | Stable       | Builds Problem Details bodies and responses                              |
+| [`problemDetailsFromContext`](http.md#problemdetailsfromcontext)     | function | Stable       | Build a Problem Details response with `instance` set to the request path |
+| [`SortOrder`](http.md#sortorder-sortquery)                           | type     | Stable       | `'asc'` or `'desc'`                                                      |
+| [`SortQuery`](http.md#sortorder-sortquery)                           | type     | Stable       | Parsed sort column and direction                                         |
+| [`SortQueryOptions`](http.md#sortqueryoptions)                       | type     | Stable       | Allowlist and defaults for `parseSortQuery()`                            |
+| [`ValidationErrorItem`](http.md#validationerroritem)                 | type     | Stable       | One entry of the `errors` array in a Problem Details body                |
 
 ### Validation (9)
 
@@ -147,27 +150,27 @@ Only `RedisLockStorage` is Experimental in 0.3.0; every other export is Stable.
 
 ### Security (19)
 
-| Export                                                                  | Kind     | Stability | Purpose                                                        |
-| ----------------------------------------------------------------------- | -------- | --------- | -------------------------------------------------------------- |
-| [`assertSafeUrl`](security.md#assertsafeurl)                            | function | Stable    | Throw `ValidationException` for an unsafe URL                  |
-| [`bearerTokenMiddleware`](security.md#bearertokenmiddleware)            | function | Stable    | Require and verify `Authorization: Bearer` on selected paths   |
-| [`BearerTokenOptions`](security.md#bearertokenoptions)                  | type     | Stable    | Verifier and path rules for `bearerTokenMiddleware()`          |
-| [`checkUrlSafety`](security.md#checkurlsafety)                          | function | Stable    | Check a URL for SSRF without DNS                               |
-| [`checkUrlSafetyAsync`](security.md#checkurlsafetyasync)                | function | Stable    | Check a URL for SSRF, optionally resolving DNS                 |
-| [`computeWebhookSignature`](security.md#computewebhooksignature)        | function | Stable    | Compute the HMAC-SHA256 webhook signature                      |
-| [`createJoseJwtVerifier`](security.md#createjosejwtverifier)            | function | Stable    | JWKS-based JWT verifier using `jose`                           |
-| [`isPrivateIp`](security.md#isprivateip)                                | function | Stable    | Detect loopback, private, link-local and unspecified addresses |
-| [`JoseJwtVerifierOptions`](security.md#josejwtverifieroptions)          | type     | Stable    | JWKS, issuer and audience options                              |
-| [`LocalBearerTokenVerifier`](security.md#localbearertokenverifier)      | class    | Stable    | HS256 JWT issuer and verifier for development and tests        |
-| [`normaliseIpv4`](security.md#normaliseipv4)                            | function | Stable    | Convert decimal/hex IPv4 forms to dotted form                  |
-| [`SafeUrlAsyncOptions`](security.md#safeurloptions-safeurlasyncoptions) | type     | Stable    | URL check options with a DNS `resolve` hook                    |
-| [`SafeUrlOptions`](security.md#safeurloptions-safeurlasyncoptions)      | type     | Stable    | Allowed schemes for the URL checks                             |
-| [`TokenVerificationException`](security.md#tokenverificationexception)  | class    | Stable    | Rejection for an invalid token; becomes 401                    |
-| [`TokenVerifier`](security.md#tokenverifier)                            | type     | Stable    | Interface of a bearer token verifier                           |
-| [`UrlSafetyReason`](security.md#urlsafetyreason-urlsafetyresult)        | type     | Stable    | Why a URL was rejected                                         |
-| [`UrlSafetyResult`](security.md#urlsafetyreason-urlsafetyresult)        | type     | Stable    | Result of a URL safety check                                   |
-| [`webhookSignatureMiddleware`](security.md#webhooksignaturemiddleware)  | function | Stable    | Verify HMAC-SHA256 webhook signatures and timestamps           |
-| [`WebhookSignatureOptions`](security.md#webhooksignatureoptions)        | type     | Stable    | Secret, headers, replay window and paths for webhook checks    |
+| Export                                                                  | Kind     | Stability | Purpose                                                                                  |
+| ----------------------------------------------------------------------- | -------- | --------- | ---------------------------------------------------------------------------------------- |
+| [`assertSafeUrl`](security.md#assertsafeurl)                            | function | Stable    | Throw `ValidationException` for an unsafe URL                                            |
+| [`bearerTokenMiddleware`](security.md#bearertokenmiddleware)            | function | Stable    | Require and verify `Authorization: Bearer` on selected paths                             |
+| [`BearerTokenOptions`](security.md#bearertokenoptions)                  | type     | Stable    | Verifier and path rules for `bearerTokenMiddleware()`                                    |
+| [`checkUrlSafety`](security.md#checkurlsafety)                          | function | Stable    | Check a URL for SSRF without DNS                                                         |
+| [`checkUrlSafetyAsync`](security.md#checkurlsafetyasync)                | function | Stable    | Check a URL for SSRF, optionally resolving DNS                                           |
+| [`computeWebhookSignature`](security.md#computewebhooksignature)        | function | Stable    | Compute the HMAC-SHA256 webhook signature                                                |
+| [`createJoseJwtVerifier`](security.md#createjosejwtverifier)            | function | Stable    | JWKS-based JWT verifier using `jose`                                                     |
+| [`isPrivateIp`](security.md#isprivateip)                                | function | Stable    | Detect non-public addresses (private, loopback, link-local, shared, multicast, reserved) |
+| [`JoseJwtVerifierOptions`](security.md#josejwtverifieroptions)          | type     | Stable    | JWKS, issuer and audience options                                                        |
+| [`LocalBearerTokenVerifier`](security.md#localbearertokenverifier)      | class    | Stable    | HS256 JWT issuer and verifier for development and tests                                  |
+| [`normaliseIpv4`](security.md#normaliseipv4)                            | function | Stable    | Convert decimal/hex IPv4 forms to dotted form                                            |
+| [`SafeUrlAsyncOptions`](security.md#safeurloptions-safeurlasyncoptions) | type     | Stable    | URL check options with a DNS `resolve` hook                                              |
+| [`SafeUrlOptions`](security.md#safeurloptions-safeurlasyncoptions)      | type     | Stable    | Allowed schemes for the URL checks                                                       |
+| [`TokenVerificationException`](security.md#tokenverificationexception)  | class    | Stable    | Rejection for an invalid token; becomes 401                                              |
+| [`TokenVerifier`](security.md#tokenverifier)                            | type     | Stable    | Interface of a bearer token verifier                                                     |
+| [`UrlSafetyReason`](security.md#urlsafetyreason-urlsafetyresult)        | type     | Stable    | Why a URL was rejected                                                                   |
+| [`UrlSafetyResult`](security.md#urlsafetyreason-urlsafetyresult)        | type     | Stable    | Result of a URL safety check                                                             |
+| [`webhookSignatureMiddleware`](security.md#webhooksignaturemiddleware)  | function | Stable    | Verify HMAC-SHA256 webhook signatures and timestamps                                     |
+| [`WebhookSignatureOptions`](security.md#webhooksignatureoptions)        | type     | Stable    | Secret, headers, replay window and paths for webhook checks                              |
 
 ### Middleware (31)
 
@@ -207,31 +210,31 @@ Only `RedisLockStorage` is Experimental in 0.3.0; every other export is Stable.
 
 ### Database (23)
 
-| Export                                                                       | Kind     | Stability | Purpose                                                                     |
-| ---------------------------------------------------------------------------- | -------- | --------- | --------------------------------------------------------------------------- |
-| [`createDatabaseHealthCheck`](database.md#createdatabasehealthcheck)         | function | Stable    | Health check that runs `SELECT 1`                                           |
-| [`createDatabaseRuntime`](database.md#createdatabaseruntime)                 | function | Stable    | Open a database from a URL with executor, transaction manager and shutdown  |
-| [`createMysqlPool`](database.md#createmysqlpool)                             | function | Stable    | Create a mysql2 pool from a URL                                             |
-| [`DatabaseBackend`](database.md#databasebackend)                             | type     | Stable    | `'sqlite'`, `'mysql'` or `'postgresql'`                                     |
-| [`DatabaseQueryExecutor`](database.md#databasequeryexecutor)                 | type     | Stable    | Interface for running SQL with `?` placeholders                             |
-| [`DatabaseRuntime`](database.md#databaseruntime)                             | type     | Stable    | Result of `createDatabaseRuntime()`                                         |
-| [`DatabaseTransactionManager`](database.md#databasetransactionmanager)       | type     | Stable    | Interface for running a callback in a transaction                           |
-| [`escapeLikePattern`](database.md#escapelikepattern)                         | function | Stable    | Escape `%`, `_` and the escape character for `LIKE`                         |
-| [`formatUtcIsoTimestamp`](database.md#formatutcisotimestamp)                 | function | Stable    | Format a `Date` as ISO 8601 UTC                                             |
-| [`MysqlQueryExecutor`](database.md#mysqlqueryexecutor)                       | class    | Stable    | MySQL executor (mysql2)                                                     |
-| [`MysqlTransactionManager`](database.md#mysqltransactionmanager)             | class    | Stable    | MySQL transactions                                                          |
-| [`openSqliteDatabase`](database.md#opensqlitedatabase)                       | function | Stable    | Open a `node:sqlite` database from a URL or path                            |
-| [`parseDatabaseUrl`](database.md#parsedatabaseurl)                           | function | Stable    | Detect the backend from a database URL                                      |
-| [`parseUtcIsoTimestamp`](database.md#parseutcisotimestamp)                   | function | Stable    | Parse an ISO 8601 string that has `Z` or an offset                          |
-| [`PostgresQueryExecutor`](database.md#postgresqueryexecutor)                 | class    | Stable    | PostgreSQL executor (pg)                                                    |
-| [`PostgresTransactionManager`](database.md#postgrestransactionmanager)       | class    | Stable    | PostgreSQL transactions                                                     |
-| [`runTransaction`](database.md#runtransaction)                               | function | Stable    | Run a transaction and wrap non-domain failures in `TransactionAbortedError` |
-| [`SqliteQueryExecutor`](database.md#sqlitequeryexecutor)                     | class    | Stable    | SQLite executor (`node:sqlite`)                                             |
-| [`SqliteTransactionManager`](database.md#sqlitetransactionmanager)           | class    | Stable    | SQLite transactions                                                         |
-| [`SqlParameter`](database.md#sqlparameter-sqlrow)                            | type     | Stable    | Allowed SQL parameter values                                                |
-| [`SqlRow`](database.md#sqlparameter-sqlrow)                                  | type     | Stable    | A result row                                                                |
-| [`translateQuestionPlaceholders`](database.md#translatequestionplaceholders) | function | Stable    | Convert `?` placeholders to `$1`, `$2`, …                                   |
-| [`utcNowIso`](database.md#utcnowiso)                                         | function | Stable    | Current time as ISO 8601 UTC                                                |
+| Export                                                                       | Kind     | Stability | Purpose                                                                           |
+| ---------------------------------------------------------------------------- | -------- | --------- | --------------------------------------------------------------------------------- |
+| [`createDatabaseHealthCheck`](database.md#createdatabasehealthcheck)         | function | Stable    | Health check that runs `SELECT 1`                                                 |
+| [`createDatabaseRuntime`](database.md#createdatabaseruntime)                 | function | Stable    | Open a database from a URL with executor, transaction manager and shutdown        |
+| [`createMysqlPool`](database.md#createmysqlpool)                             | function | Stable    | Create a mysql2 pool from a URL                                                   |
+| [`DatabaseBackend`](database.md#databasebackend)                             | type     | Stable    | `'sqlite'`, `'mysql'` or `'postgresql'`                                           |
+| [`DatabaseQueryExecutor`](database.md#databasequeryexecutor)                 | type     | Stable    | Interface for running SQL with `?` placeholders                                   |
+| [`DatabaseRuntime`](database.md#databaseruntime)                             | type     | Stable    | Result of `createDatabaseRuntime()`                                               |
+| [`DatabaseTransactionManager`](database.md#databasetransactionmanager)       | type     | Stable    | Interface for running a callback in a transaction                                 |
+| [`escapeLikePattern`](database.md#escapelikepattern)                         | function | Stable    | Escape `%`, `_` and the escape character for `LIKE`                               |
+| [`formatUtcIsoTimestamp`](database.md#formatutcisotimestamp)                 | function | Stable    | Format a `Date` as ISO 8601 UTC                                                   |
+| [`MysqlQueryExecutor`](database.md#mysqlqueryexecutor)                       | class    | Stable    | MySQL executor (mysql2)                                                           |
+| [`MysqlTransactionManager`](database.md#mysqltransactionmanager)             | class    | Stable    | MySQL transactions                                                                |
+| [`openSqliteDatabase`](database.md#opensqlitedatabase)                       | function | Stable    | Open a `node:sqlite` database from a URL or path                                  |
+| [`parseDatabaseUrl`](database.md#parsedatabaseurl)                           | function | Stable    | Detect the backend from a database URL                                            |
+| [`parseUtcIsoTimestamp`](database.md#parseutcisotimestamp)                   | function | Stable    | Parse an ISO 8601 string that has `Z` or an offset                                |
+| [`PostgresQueryExecutor`](database.md#postgresqueryexecutor)                 | class    | Stable    | PostgreSQL executor (pg)                                                          |
+| [`PostgresTransactionManager`](database.md#postgrestransactionmanager)       | class    | Stable    | PostgreSQL transactions                                                           |
+| [`runTransaction`](database.md#runtransaction)                               | function | Stable    | Run a transaction; unexpected failures become a generic `TransactionAbortedError` |
+| [`SqliteQueryExecutor`](database.md#sqlitequeryexecutor)                     | class    | Stable    | SQLite executor (`node:sqlite`)                                                   |
+| [`SqliteTransactionManager`](database.md#sqlitetransactionmanager)           | class    | Stable    | SQLite transactions                                                               |
+| [`SqlParameter`](database.md#sqlparameter-sqlrow)                            | type     | Stable    | Allowed SQL parameter values                                                      |
+| [`SqlRow`](database.md#sqlparameter-sqlrow)                                  | type     | Stable    | A result row                                                                      |
+| [`translateQuestionPlaceholders`](database.md#translatequestionplaceholders) | function | Stable    | Convert `?` placeholders to `$1`, `$2`, …                                         |
+| [`utcNowIso`](database.md#utcnowiso)                                         | function | Stable    | Current time as ISO 8601 UTC                                                      |
 
 ### Resilience (14)
 

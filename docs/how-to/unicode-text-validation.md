@@ -23,12 +23,15 @@ This is the exact analogue of PHP `strlen` vs `mb_strlen`. Always use
 ## Usage
 
 ```ts
-import { createValidationCollector, validateTextField } from '@hideyukimori/nene2-framework';
+import {
+  createValidationCollector,
+  parseJsonObjectBody,
+  validateTextField,
+} from '@hideyukimori/nene2-framework';
 
 app.post('/profiles', async (c) => {
-  // Malformed JSON makes c.req.json() throw (→ 500); see
-  // nested-json-validation.md for turning it into a 422.
-  const body = await c.req.json();
+  // An empty, malformed or non-object body → 400 invalid-json.
+  const body = await parseJsonObjectBody(c.req.raw);
   const v = createValidationCollector();
 
   validateTextField(v, 'name', body.name, { min: 1, max: 50 });

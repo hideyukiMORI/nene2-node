@@ -14,10 +14,10 @@ existing ETag and ownership helpers.
 ```ts
 import {
   ResourceNotFoundError,
-  ValidationException,
   applyMergePatch,
   checkPreconditions,
   computeETag,
+  parseJsonObjectBody,
 } from '@hideyukimori/nene2-framework';
 
 app.patch('/documents/:id', async (c) => {
@@ -33,13 +33,9 @@ app.patch('/documents/:id', async (c) => {
   const failed = checkPreconditions(c, problems, etag, { require: false });
   if (failed !== null) return failed;
 
-  // c.req.json() throws on malformed JSON, which the framework answers with 500.
-  let body: unknown;
-  try {
-    body = await c.req.json();
-  } catch {
-    throw ValidationException.single('body', 'Body must be valid JSON', 'invalid_json');
-  }
+  // An empty, malformed or non-object body → 400 invalid-json
+  // (c.req.json() would turn malformed JSON into a 500).
+  const body = await parseJsonObjectBody(c.req.raw);
 
   // Merge patch — throws ValidationException (422) on immutable/unknown keys.
   const patched = applyMergePatch(doc, body, {

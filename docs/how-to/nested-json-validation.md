@@ -13,20 +13,12 @@ errors should identify exactly which element failed (`items.0.product_id`) and
 ## Usage
 
 ```ts
-import { ValidationException, createValidationCollector } from '@hideyukimori/nene2-framework';
+import { createValidationCollector, parseJsonObjectBody } from '@hideyukimori/nene2-framework';
 
 app.post('/orders', async (c) => {
-  // c.req.json() throws a SyntaxError on malformed JSON, which the framework
-  // answers with 500. Turn it (and non-object bodies) into a 422 yourself.
-  let body: any;
-  try {
-    body = await c.req.json();
-  } catch {
-    throw ValidationException.single('body', 'Body must be valid JSON', 'invalid_json');
-  }
-  if (typeof body !== 'object' || body === null || Array.isArray(body)) {
-    throw ValidationException.single('body', 'Body must be a JSON object', 'invalid_type');
-  }
+  // An empty, malformed or non-object body → 400 invalid-json.
+  // (c.req.json() would turn malformed JSON into a 500.)
+  const body: Record<string, any> = await parseJsonObjectBody(c.req.raw);
 
   const v = createValidationCollector();
 

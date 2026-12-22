@@ -1,7 +1,7 @@
 # HTTP helpers
 
-Helpers for RFC 9457 Problem Details responses, list query parsing (offset, cursor, sort),
-conditional requests with ETags, and JSON Merge Patch.
+Helpers for RFC 9457 Problem Details responses, JSON request bodies, list query parsing (offset,
+cursor, sort), conditional requests with ETags, and JSON Merge Patch.
 
 Query parsers throw [`ValidationException`](validation.md#validationexception) on bad input. Inside an
 app built with `createApp()`, that becomes a `422` Problem Details response with an `errors` array;
@@ -101,6 +101,58 @@ app.get('/reports/:id', (c) =>
   }),
 );
 ```
+
+## Request body
+
+### `parseJsonObjectBody`
+
+```ts
+function parseJsonObjectBody(request: Request): Promise<Record<string, unknown>>;
+```
+
+Reads the request body as text and parses it as a JSON object. Throws
+[`JsonBodyParseException`](#jsonbodyparseexception) when the body is empty, is not valid JSON, or
+is a JSON value other than an object (an array, a string, a number, `null`). Inside an app built
+with `createApp()`, that becomes a `400` Problem Details response of type `invalid-json`. Pass the
+raw request, `c.req.raw`. The body can be read only once, so do not call it after `c.req.json()` or
+`c.req.text()` on the same request.
+
+Use it instead of `c.req.json()`: on malformed JSON Hono throws a `SyntaxError`, which the error
+boundary answers with `500`.
+
+```ts
+import { createApp, parseJsonObjectBody } from '@hideyukimori/nene2-framework';
+
+const { app } = await createApp();
+
+app.post('/notes', async (c) => {
+  const body = await parseJsonObjectBody(c.req.raw);
+  return c.json({ title: body['title'] }, 201);
+});
+```
+
+| Body              | `detail` of the `400` response                      |
+| ----------------- | --------------------------------------------------- |
+| empty             | `Request body is empty. A JSON object is required.` |
+| not valid JSON    | `Request body contains invalid JSON.`               |
+| not a JSON object | `Request body must be a JSON object.`               |
+
+This function is **Experimental**: its API may change in a patch release.
+
+### `JsonBodyParseException`
+
+```ts
+class JsonBodyParseException extends Error {
+  constructor(message: string);
+}
+```
+
+Thrown by [`parseJsonObjectBody()`](#parsejsonobjectbody). [`resolveHttpError()`](errors.md#resolvehttperror)
+maps it to `400 invalid-json` with the message as `detail`, before any domain handler runs. It is
+not a `DomainError`; [`runTransaction()`](database.md#runtransaction) rethrows it unchanged. You
+can also throw it yourself, for example from your own body reader.
+
+This class is **Experimental**: its API may change in a patch release.
 
 ## Offset pagination
 
@@ -296,6 +348,7 @@ import {
   checkPreconditions,
   computeETag,
   createApp,
+  parseJsonObjectBody,
 } from '@hideyukimori/nene2-framework';
 
 const { app, problems } = await createApp();
@@ -312,7 +365,7 @@ app.get('/articles/1', (c) => {
 app.put('/articles/1', async (c) => {
   const failed = checkPreconditions(c, problems, computeETag(JSON.stringify(article)));
   if (failed !== null) return failed;
-  const body = await c.req.json<{ title: string }>();
+  const body = (await parseJsonObjectBody(c.req.raw)) as { title: string };
   article = { ...article, title: body.title, updatedAt: new Date().toISOString() };
   return c.json(article);
 });

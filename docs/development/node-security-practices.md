@@ -18,7 +18,7 @@ Never use `Math.random()` for security-sensitive values.
 
 - Allowlist target hosts (no user-controlled URL passthrough).
 - Use HTTPS in production.
-- Avoid SSRF to metadata endpoints (`169.254.169.254`, `localhost` unless intended). `checkUrlSafety()` / `assertSafeUrl()` reject private, loopback, and link-local targets; `checkUrlSafetyAsync()` can also check the resolved addresses.
+- Avoid SSRF to metadata endpoints (`169.254.169.254`, `localhost` unless intended). `checkUrlSafety()` / `assertSafeUrl()` reject private, loopback, link-local, shared (`100.64.0.0/10`), multicast and reserved targets, including IPv4 embedded in IPv6 (NAT64, 6to4, mapped); `checkUrlSafetyAsync()` can also check the resolved addresses.
 
 ## Logging
 
