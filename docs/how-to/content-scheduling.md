@@ -1,3 +1,7 @@
+---
+category: product
+---
+
 # Content Scheduling (publish_at + State Machine)
 
 Schedule content to auto-publish at a future datetime. Status transitions: `draft → scheduled → published → archived`. A cron-triggered endpoint flips due articles.
@@ -61,11 +65,21 @@ function validateTransition(from: string, to: string): void {
 ## Schedule (draft → scheduled)
 
 ```ts
-async schedule(id: number, publishAt: string): Promise<Article> {
+async schedule(id: number, publishAtInput: string): Promise<Article> {
   const article = await repo.findById(id);
-  if (!article) throw new ArticleNotFoundError(id);
+  if (!article) throw new ResourceNotFoundError('article', id); // → 404 (default handler)
   validateTransition(article.status, 'scheduled');
 
+  // Normalise to the same UTC ISO format utcNowIso() produces, so string comparison
+  // (here and in SQL) orders correctly.
+  let publishAt: string;
+  try {
+    publishAt = formatUtcIsoTimestamp(parseUtcIsoTimestamp(publishAtInput));
+  } catch {
+    throw new ValidationException([
+      new ValidationError('publish_at', 'publish_at must be an ISO-8601 timestamp with an offset', 'invalid_format'),
+    ]);
+  }
   if (publishAt <= utcNowIso()) {
     throw new ValidationException([
       new ValidationError('publish_at', 'publish_at must be in the future', 'invalid_value'),
@@ -94,23 +108,25 @@ app.post('/admin/publish-due', async (c) => {
 
   const published: number[] = [];
   for (const row of due) {
-    await executor.execute(
+    const affected = await executor.execute(
       "UPDATE articles SET status = 'published', updated_at = ? WHERE id = ? AND status = 'scheduled'",
-      [now, row['id']],
+      [now, Number(row['id'])],
     );
-    published.push(Number(row['id']));
+    if (affected === 1) published.push(Number(row['id']));
   }
 
   return c.json({ published_count: published.length, ids: published });
 });
 ```
 
-The `AND status = 'scheduled'` in the UPDATE is a safety guard: if two cron processes race, only one will transition each article (the other UPDATE will match 0 rows).
+The `AND status = 'scheduled'` in the UPDATE is a safety guard: if two cron processes race, only one will transition each article (the other UPDATE will match 0 rows, `execute()` returns `0`, and that process does not report the article).
+
+`requireAdmin(c)` stands for your own role check on `c.get('authClaims')`; claims are only set when the path is listed in `createApp({ bearerIncludePaths: ['/admin'] })`. A machine-only cron caller can instead use a service token issued for that purpose.
 
 ## Framework features used
 
-| Feature        | Import                                   |
-| -------------- | ---------------------------------------- |
-| UTC timestamps | `utcNowIso`                              |
-| JWT sub        | `authSubFromContext`                     |
-| Validation     | `ValidationException`, `ValidationError` |
+| Feature        | Import                                                       |
+| -------------- | ------------------------------------------------------------ |
+| UTC timestamps | `utcNowIso`, `parseUtcIsoTimestamp`, `formatUtcIsoTimestamp` |
+| 404            | `ResourceNotFoundError`                                      |
+| Validation     | `ValidationException`, `ValidationError`                     |

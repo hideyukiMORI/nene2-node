@@ -1,3 +1,7 @@
+---
+category: security
+---
+
 # Data Masking
 
 Mask PII fields (email, phone, name) by default in API responses. Admin can request unmasked data; all unmask accesses are recorded in an audit log.
@@ -31,13 +35,15 @@ CREATE TABLE mask_audit_log (
 
 `GET /customers/:id` returns masked data by default. With `?unmask=true` and an admin JWT, returns unmasked data + records the access.
 
+The role check reads `c.get('authClaims')`, which the bearer middleware only sets on paths listed in `createApp({ bearerIncludePaths: ['/customers'] })`. Without that entry `authClaims` is always `undefined`, so nobody is treated as admin. Listing the prefix also makes a valid token mandatory for every method under it.
+
 ## Masking functions
 
 ```ts
 function maskEmail(email: string): string {
   const atIdx = email.indexOf('@');
   if (atIdx < 0) return '***';
-  return email[0] + '***@' + email.slice(atIdx + 1);
+  return email.slice(0, 1) + '***@' + email.slice(atIdx + 1);
 }
 
 function maskPhone(phone: string): string {
@@ -66,17 +72,18 @@ function maskName(name: string): string {
 app.get('/customers/:id', async (c) => {
   const id = Number(c.req.param('id'));
   const customer = await repo.findById(id);
-  if (!customer) throw new CustomerNotFoundError(id);
+  if (!customer) throw new ResourceNotFoundError('customer', id); // → 404 (default handler)
 
   const claims = c.get('authClaims');
   const isAdmin = claims?.['role'] === 'admin';
+  const accessor = authSubFromContext(claims); // undefined when the token has no `sub`
   const requestUnmask = c.req.query('unmask') === 'true';
 
-  if (isAdmin && requestUnmask) {
+  if (isAdmin && requestUnmask && accessor !== undefined) {
     // Record unmask access
     await executor.execute(
       'INSERT INTO mask_audit_log (customer_id, accessor, accessed_at) VALUES (?, ?, ?)',
-      [id, authSubFromContext(c), utcNowIso()],
+      [id, accessor, utcNowIso()],
     );
     return c.json(customer); // full data
   }
@@ -95,7 +102,7 @@ app.get('/customers/:id', async (c) => {
 
 ```ts
 app.get('/customers/:id/audit', async (c) => {
-  requireAdmin(c);
+  requireAdmin(c); // your own check: throw ResourceAccessDeniedError unless role is admin
   const id = Number(c.req.param('id'));
   const log = await executor.fetchAll(
     'SELECT * FROM mask_audit_log WHERE customer_id = ? ORDER BY accessed_at DESC',
@@ -116,9 +123,9 @@ app.get('/customers/:id/audit', async (c) => {
 
 ## Framework features used
 
-| Feature          | Import                              |
-| ---------------- | ----------------------------------- |
-| JWT sub          | `authSubFromContext`                |
-| Admin role check | `c.get('authClaims')`               |
-| UTC timestamps   | `utcNowIso`                         |
-| 403 handler      | `createResourceAccessDeniedHandler` |
+| Feature          | Import                                                                  |
+| ---------------- | ----------------------------------------------------------------------- |
+| JWT sub          | `authSubFromContext`                                                    |
+| Admin role check | `c.get('authClaims')`                                                   |
+| UTC timestamps   | `utcNowIso`                                                             |
+| 403 / 404        | `ResourceAccessDeniedError`, `ResourceNotFoundError` (default handlers) |

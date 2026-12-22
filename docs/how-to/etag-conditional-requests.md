@@ -1,10 +1,13 @@
+---
+category: api-design
+---
+
 # How-to: ETag & conditional requests
 
 ETags let clients skip re-downloading unchanged content (`If-None-Match` → `304`)
-and detect stale state before writing (`If-Match` → `412`/`428`). `nene2-node`
-ships three helpers in `src/http/conditional-request.ts`.
-
-> Parity: PHP NENE2 FT307 (`etaglog`). node FT178.
+and detect stale state before writing (`If-Match` → `412`/`428`). The framework
+ships three helpers for this: `computeETag`, `checkNotModified` and
+`checkPreconditions`.
 
 | Scenario             | Request header      | Helper               | Result                      |
 | -------------------- | ------------------- | -------------------- | --------------------------- |
@@ -32,7 +35,9 @@ algorithms is a single edit.
 ## Conditional GET — 304 Not Modified
 
 ```ts
-import { checkNotModified } from '@hideyukimori/nene2-framework';
+import { checkNotModified, computeETag, createApp } from '@hideyukimori/nene2-framework';
+
+const { app, problems } = await createApp();
 
 app.get('/articles/:id', (c) => {
   const article = repo.findById(c.req.param('id'));
@@ -74,6 +79,12 @@ const lastModified = utcNowIso(); // 2026-05-21T12:00:00Z ✅
 The RFC 1123 `Sat, 21 May 2026 12:00:00 GMT` format sorts incorrectly — do not
 use it with this helper.
 
+Be aware that RFC 9110 defines `Last-Modified` / `If-Modified-Since` as that
+HTTP-date format, so an ISO value in `Last-Modified` is non-standard: browsers
+and proxies may not revalidate with it. Treat `If-None-Match` as the primary
+mechanism and the date check as a fallback for clients that echo your header
+value verbatim.
+
 ## Conditional write — If-Match
 
 ```ts
@@ -98,6 +109,10 @@ app.put('/articles/:id', async (c) => {
   return c.json(serialize(updated), 200, { ETag: newEtag, 'Last-Modified': updated.updatedAt });
 });
 ```
+
+Both helpers compare ETags weakly: a `W/` prefix is ignored on either side.
+RFC 9110 asks for strong comparison on `If-Match`, so if you also emit weak ETags
+for the same resource, do not rely on `checkPreconditions` to tell them apart.
 
 ### `If-Match: *` wildcard
 

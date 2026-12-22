@@ -1,3 +1,7 @@
+---
+category: product
+---
+
 # CSV Bulk Import
 
 Synchronous CSV import with per-row validation, partial success, batch-level deduplication, and import job history.
@@ -52,8 +56,9 @@ POST /imports
 Each row is validated and inserted independently. Rows that fail are collected; successful rows are committed. The response includes both counts:
 
 ```ts
-async importCsv(csv: string, filename: string): Promise<ImportResult> {
-  const lines = csv.trim().split('\n');
+// jobId: id of the import_jobs row created for this request (executor.insert returns it)
+async importCsv(jobId: number, csv: string): Promise<ImportResult> {
+  const lines = csv.trim().split(/\r?\n/);
   const header = lines[0]?.split(',') ?? [];
   const dataRows = lines.slice(1);
 
@@ -72,13 +77,14 @@ async importCsv(csv: string, filename: string): Promise<ImportResult> {
     }
 
     try {
-      await executor.execute(
+      await executor.insert(
         'INSERT INTO imported_records (import_job_id, name, email, age, created_at) VALUES (?, ?, ?, ?, ?)',
         [jobId, row['name'], row['email'], row['age'] ? Number(row['age']) : null, utcNowIso()],
       );
       importedRows++;
     } catch (err) {
-      if (classifyDatabaseError(err) === 'unique-violation') {
+      // classifyDatabaseError returns 'unique' | 'foreign_key' | undefined
+      if (classifyDatabaseError(err) === 'unique') {
         errors.push({ row: rowNum, message: `email ${row['email']} already exists` });
       } else {
         throw err;
@@ -89,6 +95,10 @@ async importCsv(csv: string, filename: string): Promise<ImportResult> {
   return { totalRows: dataRows.length, importedRows, failedRows: errors.length, errors };
 }
 ```
+
+Each insert runs on its own (no surrounding transaction), so earlier rows stay committed when a later row fails. Any error other than a UNIQUE violation is rethrown and ends the import with a 500.
+
+The `split(',')` parsing above is deliberately minimal: it does not handle quoted fields that contain commas or newlines. Use a CSV parser library for real-world files.
 
 ## Batch-level duplicate detection
 
@@ -147,5 +157,5 @@ function validateRow(row: Record<string, string | undefined>): string[] {
 | Feature                | Import                                   |
 | ---------------------- | ---------------------------------------- |
 | UTC timestamps         | `utcNowIso`                              |
-| UNIQUE violation → 409 | `classifyDatabaseError`                  |
+| UNIQUE violation check | `classifyDatabaseError`                  |
 | Validation error       | `ValidationException`, `ValidationError` |

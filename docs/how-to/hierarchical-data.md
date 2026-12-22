@@ -1,3 +1,7 @@
+---
+category: database
+---
+
 # Hierarchical Data (Self-Referential FK + Materialized Path)
 
 Store a tree (categories, org charts, nested comments) in a single SQL table using a self-referential `parent_id` FK and a **materialized path** (`/1/3/7/`) for O(1) subtree queries.
@@ -30,39 +34,54 @@ Path convention: always starts and ends with `/`. Root: `/1/`. Child of root: `/
 
 ## Create with path calculation
 
-SQLite has no RETURNING clause in all versions, so INSERT first, then UPDATE the path:
+The path contains the row's own id, which is only known after the INSERT. Insert with a unique placeholder path, then UPDATE it. `insert()` returns the new id (`execute()` returns the number of affected rows, not the id). Run both statements in one transaction so no reader ever sees the placeholder:
 
 ```ts
+import { randomUUID } from 'node:crypto';
+
+import {
+  ResourceNotFoundError,
+  ValidationError,
+  ValidationException,
+  runTransaction,
+  utcNowIso,
+} from '@hideyukimori/nene2-framework';
+
 async create(name: string, parentId: number | null): Promise<Category> {
-  let parentPath = '/';
-  let depth = 0;
+  return runTransaction(transactionManager, async (tx) => {
+    let parentPath = '/';
+    let depth = 0;
 
-  if (parentId !== null) {
-    const parent = await executor.fetchOne('SELECT * FROM categories WHERE id = ?', [parentId]);
-    if (!parent) throw new CategoryNotFoundError(parentId);
-    parentPath = String(parent['path']);
-    depth = Number(parent['depth']) + 1;
-  }
+    if (parentId !== null) {
+      const parent = await tx.fetchOne('SELECT * FROM categories WHERE id = ?', [parentId]);
+      if (!parent) throw new ResourceNotFoundError('category', parentId);
+      parentPath = String(parent['path']);
+      depth = Number(parent['depth']) + 1;
+    }
 
-  const now = utcNowIso();
-  const id = await executor.execute(
-    'INSERT INTO categories (name, parent_id, path, depth, created_at) VALUES (?, ?, ?, ?, ?)',
-    [name, parentId, '__tmp__', depth, now],
-  );
+    const now = utcNowIso();
+    // `path` is UNIQUE, so the placeholder must be unique too.
+    const id = await tx.insert(
+      'INSERT INTO categories (name, parent_id, path, depth, created_at) VALUES (?, ?, ?, ?, ?)',
+      [name, parentId, `__tmp__${randomUUID()}`, depth, now],
+    );
 
-  const path = `${parentPath}${id}/`;
-  await executor.execute('UPDATE categories SET path = ? WHERE id = ?', [path, id]);
+    const path = `${parentPath}${id}/`;
+    await tx.execute('UPDATE categories SET path = ? WHERE id = ?', [path, id]);
 
-  return { id, name, parentId, path, depth, createdAt: now };
+    return { id, name, parentId, path, depth, createdAt: now };
+  });
 }
 ```
+
+`ResourceNotFoundError` is mapped to a 404 Problem Details response by the handlers `createApp()` registers by default.
 
 ## Subtree query
 
 ```ts
 async getSubtree(id: number): Promise<Category[]> {
   const root = await executor.fetchOne('SELECT * FROM categories WHERE id = ?', [id]);
-  if (!root) throw new CategoryNotFoundError(id);
+  if (!root) throw new ResourceNotFoundError('category', id);
 
   const rows = await executor.fetchAll(
     "SELECT * FROM categories WHERE path LIKE ? ORDER BY path",
@@ -79,7 +98,7 @@ async getSubtree(id: number): Promise<Category[]> {
 ```ts
 async delete(id: number): Promise<void> {
   const node = await executor.fetchOne('SELECT * FROM categories WHERE id = ?', [id]);
-  if (!node) throw new CategoryNotFoundError(id);
+  if (!node) throw new ResourceNotFoundError('category', id);
 
   // Delete all descendants first (FK constraint), then the node
   await executor.execute(
@@ -92,31 +111,55 @@ async delete(id: number): Promise<void> {
 
 ## Move subtree (re-parent)
 
+A move rewrites the path and depth of every descendant. Reject a missing parent and a move under the node's own subtree (which would create a cycle), and run the whole move in one transaction:
+
 ```ts
 async move(id: number, newParentId: number | null): Promise<void> {
-  const node = await executor.fetchOne('SELECT * FROM categories WHERE id = ?', [id]);
-  if (!node) throw new CategoryNotFoundError(id);
+  await runTransaction(transactionManager, async (tx) => {
+    const node = await tx.fetchOne('SELECT * FROM categories WHERE id = ?', [id]);
+    if (!node) throw new ResourceNotFoundError('category', id);
+    const oldPath = String(node['path']);
+    const oldDepth = Number(node['depth']);
 
-  const newParentPath = newParentId
-    ? String((await executor.fetchOne('SELECT path FROM categories WHERE id = ?', [newParentId]))?.['path'] ?? '/')
-    : '/';
+    let newParentPath = '/';
+    let newDepth = 0;
+    if (newParentId !== null) {
+      const parent = await tx.fetchOne('SELECT path, depth FROM categories WHERE id = ?', [
+        newParentId,
+      ]);
+      if (!parent) throw new ResourceNotFoundError('category', newParentId);
+      newParentPath = String(parent['path']);
+      if (newParentPath.startsWith(oldPath)) {
+        throw new ValidationException([
+          new ValidationError('parentId', 'Cannot move a node under itself', 'cycle'),
+        ]);
+      }
+      newDepth = Number(parent['depth']) + 1;
+    }
 
-  const oldPath = String(node['path']);
-  const newPath = `${newParentPath}${id}/`;
+    const newPath = `${newParentPath}${id}/`;
+    const depthDelta = newDepth - oldDepth;
 
-  // Update all descendants' paths
-  const descendants = await executor.fetchAll(
-    'SELECT id, path FROM categories WHERE path LIKE ? AND id != ?',
-    [`${oldPath}%`, id],
-  );
-  for (const desc of descendants) {
-    const updatedPath = String(desc['path']).replace(oldPath, newPath);
-    await executor.execute('UPDATE categories SET path = ? WHERE id = ?', [updatedPath, desc['id']]);
-  }
-  await executor.execute(
-    'UPDATE categories SET parent_id = ?, path = ?, depth = ? WHERE id = ?',
-    [newParentId, newPath, newParentPath === '/' ? 0 : newParentPath.split('/').filter(Boolean).length, id],
-  );
+    // Update all descendants' paths and depths
+    const descendants = await tx.fetchAll(
+      'SELECT id, path, depth FROM categories WHERE path LIKE ? AND id != ?',
+      [`${oldPath}%`, id],
+    );
+    for (const desc of descendants) {
+      const updatedPath = newPath + String(desc['path']).slice(oldPath.length);
+      await tx.execute('UPDATE categories SET path = ?, depth = ? WHERE id = ?', [
+        updatedPath,
+        Number(desc['depth']) + depthDelta,
+        Number(desc['id']),
+      ]);
+    }
+    await tx.execute('UPDATE categories SET parent_id = ?, path = ?, depth = ? WHERE id = ?', [
+      newParentId,
+      newPath,
+      newDepth,
+      id,
+    ]);
+  });
 }
 ```
 
@@ -126,3 +169,5 @@ async move(id: number, newParentId: number | null): Promise<void> {
 | -------------- | ---------------------------------------- |
 | UTC timestamps | `utcNowIso`                              |
 | Validation     | `ValidationException`, `ValidationError` |
+| Not found      | `ResourceNotFoundError`                  |
+| Transactions   | `runTransaction`                         |

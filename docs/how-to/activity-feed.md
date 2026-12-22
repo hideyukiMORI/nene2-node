@@ -1,3 +1,7 @@
+---
+category: product
+---
+
 # Activity Feed
 
 Per-user social activity feed (follows, likes, comments, etc.) with cursor-based pagination and self-or-admin access control.
@@ -28,15 +32,28 @@ The composite index on `(user_id, id DESC)` ensures the `WHERE user_id = ? AND i
 
 ## Access control (self or admin)
 
+`authClaims` is only populated on paths covered by the bearer middleware, so list the feed routes when creating the app:
+
 ```ts
+import { createApp } from '@hideyukimori/nene2-framework';
+
+const { app } = await createApp({ bearerIncludePaths: ['/users'] });
+```
+
+```ts
+import type { Context } from 'hono';
+import { authSubFromContext, ResourceAccessDeniedError } from '@hideyukimori/nene2-framework';
+
 function assertSelfOrAdmin(c: Context, userId: string): void {
   const claims = c.get('authClaims');
-  const sub = authSubFromContext(c);
+  const sub = authSubFromContext(claims);
   if (sub !== userId && claims?.['role'] !== 'admin') {
-    throw new ResourceAccessDeniedError();
+    throw new ResourceAccessDeniedError('feed', userId);
   }
 }
 ```
+
+`ResourceAccessDeniedError` is mapped to a 403 Problem Details response by the handlers `createApp` registers by default.
 
 ## Cursor-paginated GET handler
 
@@ -62,7 +79,11 @@ app.get('/users/:userId/feed', async (c) => {
 ## Repository
 
 ```ts
+import type { DatabaseQueryExecutor } from '@hideyukimori/nene2-framework';
+
 class SqliteFeedRepository {
+  constructor(private readonly executor: DatabaseQueryExecutor) {}
+
   async list(userId: string, cursor: number | undefined, count: number): Promise<FeedEvent[]> {
     const rows = cursor
       ? await this.executor.fetchAll(
@@ -83,6 +104,7 @@ class SqliteFeedRepository {
 ```ts
 app.post('/users/:userId/feed', async (c) => {
   // Service-to-service or admin only — enforce via JWT role check
+  // (requireAdmin: your own helper that throws ResourceAccessDeniedError unless role is admin)
   requireAdmin(c);
 
   const userId = c.req.param('userId');
@@ -137,10 +159,10 @@ Next page: `GET /users/u1/feed?cursor=40&limit=3`
 
 ## Framework features used
 
-| Feature           | Import                              |
-| ----------------- | ----------------------------------- |
-| Cursor pagination | `parseCursorQuery`                  |
-| JWT sub           | `authSubFromContext`                |
-| Admin role check  | `c.get('authClaims')`               |
-| 403 handler       | `createResourceAccessDeniedHandler` |
-| UTC timestamps    | `utcNowIso`                         |
+| Feature           | Import                                        |
+| ----------------- | --------------------------------------------- |
+| Cursor pagination | `parseCursorQuery`                            |
+| JWT sub           | `authSubFromContext`                          |
+| Admin role check  | `c.get('authClaims')`                         |
+| 403 handler       | `ResourceAccessDeniedError` (default handler) |
+| UTC timestamps    | `utcNowIso`                                   |

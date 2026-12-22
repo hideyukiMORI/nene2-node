@@ -1,3 +1,7 @@
+---
+category: database
+---
+
 # Admin Report Aggregation
 
 Dashboard-style aggregation endpoints with date-range filters, grouping, `COALESCE` for zero-safe results, and strict date validation.
@@ -66,8 +70,8 @@ function isValidDate(date: string): boolean {
 }
 
 // In handler
-const from = searchParams.get('from');
-const to = searchParams.get('to');
+const from = c.req.query('from') ?? null;
+const to = c.req.query('to') ?? null;
 if (from && !isValidDate(from)) {
   throw new ValidationException([
     new ValidationError('from', 'invalid date format', 'invalid_value'),
@@ -81,6 +85,8 @@ if (to && !isValidDate(to)) {
 ```
 
 ## Summary report
+
+`requireAdmin(c)` stands for your own role check on `c.get('authClaims')`. Claims are only set on paths covered by the bearer middleware, so create the app with `createApp({ bearerIncludePaths: ['/reports'] })`.
 
 ```ts
 app.get('/reports/summary', async (c) => {
@@ -118,8 +124,9 @@ const rows = await executor.fetchAll(
 ## Top items by revenue
 
 ```ts
-// Limit clamping: server-side, not from client
-const limit = Math.min(Math.max(Number(c.req.query('limit') ?? 10), 1), 100);
+// Limit clamping: server-side, not from client (non-numeric input falls back to 10)
+const requested = Number.parseInt(c.req.query('limit') ?? '', 10);
+const limit = Number.isNaN(requested) ? 10 : Math.min(Math.max(requested, 1), 100);
 
 const rows = await executor.fetchAll(
   `SELECT item_name,

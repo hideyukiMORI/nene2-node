@@ -1,3 +1,7 @@
+---
+category: product
+---
+
 # Content Relations (Typed M:N Self-Referential Links)
 
 Link articles to each other with typed, directed edges. Symmetric types (e.g., `related`) insert both directions automatically; asymmetric types (e.g., `sequel`/`prequel`) have explicit inverses.
@@ -34,7 +38,16 @@ CREATE TABLE article_relations (
 
 ## Add relation with automatic inverse
 
+Both rows are written in one transaction, so a relation never exists in only one direction:
+
 ```ts
+import {
+  runTransaction,
+  utcNowIso,
+  ValidationError,
+  ValidationException,
+} from '@hideyukimori/nene2-framework';
+
 const INVERSES: Record<string, string> = {
   related: 'related',
   sequel: 'prequel',
@@ -43,46 +56,55 @@ const INVERSES: Record<string, string> = {
 };
 
 async addRelation(articleId: number, relatedId: number, type: string): Promise<void> {
+  const inverseType = INVERSES[type];
+  if (inverseType === undefined) {
+    throw new ValidationException([
+      new ValidationError('relation_type', 'unknown relation type', 'invalid_value'),
+    ]);
+  }
   if (articleId === relatedId) {
     throw new ValidationException([
       new ValidationError('related_id', 'cannot relate an article to itself', 'invalid_value'),
     ]);
   }
 
-  const inverseType = INVERSES[type]!;
-
-  try {
-    await executor.execute(
+  // transactionManager: nene2.database.transactionManager from createApp()
+  await runTransaction(transactionManager, async (tx) => {
+    const now = utcNowIso();
+    await tx.insert(
       'INSERT INTO article_relations (article_id, related_id, relation_type, created_at) VALUES (?, ?, ?, ?)',
-      [articleId, relatedId, type, utcNowIso()],
+      [articleId, relatedId, type, now],
     );
-    // Insert inverse (may already exist — ignore UNIQUE violation)
-    await executor.execute(
+    await tx.insert(
       'INSERT INTO article_relations (article_id, related_id, relation_type, created_at) VALUES (?, ?, ?, ?)',
-      [relatedId, articleId, inverseType, utcNowIso()],
+      [relatedId, articleId, inverseType, now],
     );
-  } catch (err) {
-    if (classifyDatabaseError(err) === 'unique-violation') {
-      throw new RelationAlreadyExistsError(); // 409
-    }
-    throw err;
-  }
+  });
 }
 ```
+
+If the relation (or its inverse) already exists, the UNIQUE constraint fails, the transaction rolls back, and the framework's error handler answers **409 Conflict** — it runs `classifyDatabaseError` on the error and on its `cause`, so this works through `runTransaction`'s wrapper. A `related_id` that does not exist fails the foreign key and is answered with **422**. To return your own response instead, catch the error outside `runTransaction` and test `classifyDatabaseError(err) === 'unique'` (the function returns `'unique'`, `'foreign_key'` or `undefined`).
 
 ## Remove relation (both directions)
 
 ```ts
 async removeRelation(articleId: number, relatedId: number, type: string): Promise<void> {
-  const inverseType = INVERSES[type]!;
-  await executor.execute(
-    'DELETE FROM article_relations WHERE article_id = ? AND related_id = ? AND relation_type = ?',
-    [articleId, relatedId, type],
-  );
-  await executor.execute(
-    'DELETE FROM article_relations WHERE article_id = ? AND related_id = ? AND relation_type = ?',
-    [relatedId, articleId, inverseType],
-  );
+  const inverseType = INVERSES[type];
+  if (inverseType === undefined) {
+    throw new ValidationException([
+      new ValidationError('relation_type', 'unknown relation type', 'invalid_value'),
+    ]);
+  }
+  await runTransaction(transactionManager, async (tx) => {
+    await tx.execute(
+      'DELETE FROM article_relations WHERE article_id = ? AND related_id = ? AND relation_type = ?',
+      [articleId, relatedId, type],
+    );
+    await tx.execute(
+      'DELETE FROM article_relations WHERE article_id = ? AND related_id = ? AND relation_type = ?',
+      [relatedId, articleId, inverseType],
+    );
+  });
 }
 ```
 
@@ -108,6 +130,7 @@ async getRelations(articleId: number, type?: string): Promise<RelatedArticle[]> 
 
 | Feature                | Import                                   |
 | ---------------------- | ---------------------------------------- |
-| UNIQUE violation → 409 | `classifyDatabaseError`                  |
+| UNIQUE violation → 409 | automatic (`classifyDatabaseError`)      |
+| Transactions           | `runTransaction`                         |
 | UTC timestamps         | `utcNowIso`                              |
 | Validation             | `ValidationException`, `ValidationError` |

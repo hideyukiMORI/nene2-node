@@ -1,9 +1,10 @@
+---
+category: security
+---
+
 # How-to: SQL injection defence
 
-Three injection surfaces, three defences — all proven end-to-end by the
-`ft187-sql-injection` sandbox against a real SQLite database.
-
-> Parity: PHP NENE2 FT264 (`injectionlog`). node FT187.
+Three injection surfaces, three defences.
 
 ## 1. Value injection → parameterized queries
 
@@ -31,39 +32,49 @@ row. Escape the term with `escapeLikePattern` and an `ESCAPE` clause:
 ```ts
 import { escapeLikePattern } from '@hideyukimori/nene2-framework';
 
-const term = escapeLikePattern(userInput); // '%' → '\%', '_' → '\_', '\' → '\\'
-await exec.fetchAll("SELECT * FROM products WHERE name LIKE '%' || ? || '%' ESCAPE '\\'", [term]);
+// '!' as the escape character: '%' → '!%', '_' → '!_', '!' → '!!'
+const term = escapeLikePattern(userInput, '!');
+await exec.fetchAll("SELECT * FROM products WHERE name LIKE ? ESCAPE '!'", [`%${term}%`]);
 ```
 
 Now `search=%` matches only rows literally containing `%`. `escapeLikePattern`
 is O(n) with no regex (ReDoS-immune); use the same escape char in the helper and
 the SQL `ESCAPE` clause.
 
+Build the `%…%` pattern in JavaScript and bind it as one value. This works on
+SQLite, MySQL and PostgreSQL alike. Two things that look equivalent are not
+portable: `'%' || ? || '%'` is string concatenation in SQLite and PostgreSQL but
+a logical OR in MySQL's default SQL mode, and the SQL text `ESCAPE '\'` (the
+helper's default escape character, backslash; written `"ESCAPE '\\'"` in a
+JavaScript string) is an unterminated string literal in MySQL's default mode,
+where a backslash escapes the closing quote. A character such as `!` avoids both.
+
 ## 3. ORDER BY injection → allowlist
 
 `ORDER BY` cannot be parameterized, so the column/direction must be validated
-against an allowlist. Use `parseSortQuery` (FT179):
+against an allowlist. Use `parseSortQuery`:
 
 ```ts
 import { parseSortQuery } from '@hideyukimori/nene2-framework';
 
 const { column, order } = parseSortQuery(searchParams, {
   columns: ['id', 'name', 'category', 'price'],
-  defaultColumn: 'id',
+  defaultColumn: 'id', // default order: 'desc'
 });
 const sql = `SELECT * FROM products ORDER BY ${column} ${order} LIMIT ?`;
 ```
 
-`sort=id; DROP TABLE products` → `422`; only allowlisted columns reach the SQL.
+`sort=id; DROP TABLE products` → `422`; only allowlisted columns reach the SQL,
+and `order` is always `asc` or `desc`.
 
 ## Related defences (already in the framework)
 
-| Concern               | Helper                                                     |
-| --------------------- | ---------------------------------------------------------- |
-| Mass assignment       | `applyMergePatch` `allowed` / `immutable` (FT183)          |
-| Pagination overflow   | `parsePaginationQuery` (FT177, ReDoS-safe integer parsing) |
-| ORDER BY injection    | `parseSortQuery` (FT179)                                   |
-| LIKE wildcard inject. | `escapeLikePattern` (this FT)                              |
+| Concern               | Helper                                              |
+| --------------------- | --------------------------------------------------- |
+| Mass assignment       | `applyMergePatch` `allowed` / `immutable`           |
+| Pagination overflow   | `parsePaginationQuery` (ReDoS-safe integer parsing) |
+| ORDER BY injection    | `parseSortQuery`                                    |
+| LIKE wildcard inject. | `escapeLikePattern`                                 |
 
 ## What NOT to do
 

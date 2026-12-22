@@ -1,45 +1,72 @@
 # Production deployment checklist
 
-Use this checklist when moving from `npm run dev` / tests to a real Node deployment. Complements `middleware-pipeline.md` and `environment-variables.md`.
+Use this checklist when moving from local development and tests to a real Node deployment. Complements [middleware-pipeline.md](middleware-pipeline.md) and [environment-variables.md](environment-variables.md).
 
 ## Before go-live
 
-| Area                | Check                                                                                                    |
-| ------------------- | -------------------------------------------------------------------------------------------------------- |
-| **Environment**     | `NENE2_NODE_APP_ENV=production`, `NENE2_NODE_APP_DEBUG=false`                                            |
-| **Secrets**         | `NENE2_MACHINE_API_KEY` and `NENE2_LOCAL_JWT_SECRET` from a secret store — never in git                  |
-| **CORS**            | `NENE2_NODE_CORS_ORIGINS` is an explicit comma-separated list — no `*`                                   |
-| **Throttle**        | `NENE2_NODE_THROTTLE_LIMIT` set; plan Redis or edge rate limit (in-memory is single-process only)        |
-| **Body size**       | `NENE2_NODE_REQUEST_MAX_BODY_BYTES` matches largest OpenAPI request body                                 |
-| **Database**        | `NENE2_NODE_DATABASE_URL` points to SQLite file, MySQL, or PostgreSQL; health check enabled when URL set |
-| **Examples**        | `NENE2_NODE_INCLUDE_EXAMPLES=false` in production (see `commercial-readiness.md`)                        |
-| **JWT**             | Inject `createJoseJwtVerifier` via `createApp({ tokenVerifier })` — not `NENE2_LOCAL_JWT_SECRET`         |
-| **Shutdown**        | `registerProcessShutdown(shutdown)` in production entrypoint                                             |
-| **Logging**         | `NENE2_NODE_REQUEST_LOGGING=true`; ship JSON logs to your aggregator; tune exclude paths                 |
-| **Problem Details** | `PROBLEM_DETAILS_BASE_URL` matches your public problem URI namespace                                     |
+| Area                | Check                                                                                                                                                                                        |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Environment**     | `NENE2_NODE_APP_ENV=production`, `NENE2_NODE_APP_DEBUG=false`                                                                                                                                |
+| **Secrets**         | `NENE2_MACHINE_API_KEY` and your IdP settings from a secret store — never in git                                                                                                             |
+| **JWT**             | Inject `await createJoseJwtVerifier({...})` via `createApp({ tokenVerifier })`. Leave `NENE2_LOCAL_JWT_SECRET` unset: without `tokenVerifier` it would switch on the dev-only HS256 verifier |
+| **CORS**            | `NENE2_NODE_CORS_ORIGINS` is an explicit comma-separated list — `*` is rejected at startup                                                                                                   |
+| **Throttle**        | `NENE2_NODE_THROTTLE_LIMIT` uses an in-memory, per-process store. With several processes or instances, use a shared store (below) or an edge rate limit                                      |
+| **Client IP**       | The default throttle key is the first `X-Forwarded-For` entry: run behind a proxy that sets it, or every client shares one bucket                                                            |
+| **Body size**       | `NENE2_NODE_REQUEST_MAX_BODY_BYTES` matches largest OpenAPI request body                                                                                                                     |
+| **Database**        | `NENE2_NODE_DATABASE_URL` points to SQLite file, MySQL, or PostgreSQL; health check enabled when URL set. The example `notes`/`tags` tables are created in that database                     |
+| **Examples**        | `NENE2_NODE_INCLUDE_EXAMPLES` unset or `false` (the production default)                                                                                                                      |
+| **Shutdown**        | `registerProcessShutdown(shutdown)` in production entrypoint                                                                                                                                 |
+| **Logging**         | Request logging is on by default; ship the JSON lines to your aggregator; tune exclude paths. Unhandled errors are not logged with debug off — log in your code                              |
+| **Problem Details** | `PROBLEM_DETAILS_BASE_URL` matches your public problem URI namespace                                                                                                                         |
+
+## Entrypoint
+
+```typescript
+import { serve } from '@hono/node-server';
+import {
+  createApp,
+  createJoseJwtVerifier,
+  registerProcessShutdown,
+} from '@hideyukimori/nene2-framework';
+
+const { app, shutdown } = await createApp({
+  tokenVerifier: await createJoseJwtVerifier({
+    jwksUri: 'https://idp.example.com/.well-known/jwks.json',
+    issuer: 'https://idp.example.com/',
+    audience: 'my-api',
+  }),
+  bearerIncludePaths: ['/orders'],
+});
+
+// app.get('/orders', ...) — register your routes here
+
+registerProcessShutdown(shutdown);
+serve({ fetch: app.fetch, port: Number(process.env['PORT'] ?? 3000) });
+```
+
+`createJoseJwtVerifier` needs the optional peer dependency `jose` (`npm install jose`).
 
 ## Middleware order
 
-Do **not** reorder `app.use` in a forked `createApp()` without re-reading `middleware-pipeline.md`. Authentication and size limits depend on position.
+The order of the built-in middleware is fixed inside `createApp()`. Middleware you add with `app.use()` runs after it, and only for routes registered after your `app.use()` call — see [middleware-pipeline.md](middleware-pipeline.md).
 
 ## Throttle storage
 
 Default `InMemoryRateLimitStorage` is correct for:
 
 - Local development
-- Vitest
+- Tests
 - Single-process demos
 
-For horizontal scale, inject a shared store implementing `RateLimitStorage` (see `src/middleware/rate-limit-storage.ts`) or terminate rate limits at a reverse proxy / API gateway.
+For horizontal scale, use `RedisRateLimitStorage` (ships with the package; needs the optional peer `redis`) or your own `RateLimitStorage`, or terminate rate limits at a reverse proxy / API gateway. `createApp()` cannot take a storage, so leave `NENE2_NODE_THROTTLE_LIMIT` unset and mount `throttleMiddleware` yourself — see [throttle-storage-adapters.md](throttle-storage-adapters.md).
 
 ## Health endpoints
 
 - `/health` — public; may return **503** when database check fails (degraded).
-- `/machine/health` — requires API key; use for orchestrators only.
+- `/machine/health` — requires API key (`X-NENE2-API-Key`); use for orchestrators only.
 
 ## References
 
-- `environment-variables.md`
-- `commercial-readiness.md`
-- `middleware-security.md`
-- `docs/field-trials/backlog.md` (FT cadence)
+- [environment-variables.md](environment-variables.md)
+- [production-errors.md](production-errors.md)
+- [composite-auth.md](composite-auth.md)

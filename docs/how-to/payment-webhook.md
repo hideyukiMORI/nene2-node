@@ -1,3 +1,7 @@
+---
+category: product
+---
+
 # Payment Webhook
 
 Receive payment provider webhooks with HMAC-SHA256 signature verification, idempotent processing via `event_id`, and guarded status-machine transitions.
@@ -42,16 +46,18 @@ Use the framework's `webhookSignatureMiddleware` for zero-boilerplate verificati
 ```ts
 import { webhookSignatureMiddleware } from '@hideyukimori/nene2-framework';
 
+// `app` and `problems` come from `createApp()`.
 app.use(
   '/webhooks/payment',
-  webhookSignatureMiddleware({
+  webhookSignatureMiddleware(problems, {
     secret: process.env['PAYMENT_WEBHOOK_SECRET']!,
-    headerName: 'X-Signature-256', // provider-specific header name
-    algorithm: 'sha256',
-    prefix: 'sha256=', // e.g., "sha256=abc123..."
+    headerName: 'X-Signature-256', // provider-specific header name (default: X-Webhook-Signature-256)
+    protectedPaths: ['/webhooks/payment'],
   }),
 );
 ```
+
+The middleware always uses HMAC-SHA256 and accepts the header value either as `sha256=<hex>` or as bare hex. A missing or wrong signature gets a `401` Problem Details response before your handler runs. If the request carries a timestamp header (`timestampHeaderName`, default `X-Webhook-Timestamp`), the signature must cover `${timestamp}.${body}` and requests older than `maxTimestampSkewSeconds` (default 300) are rejected; without that header the timestamp check is skipped.
 
 Or verify manually:
 
@@ -77,58 +83,129 @@ pending → failed
 succeeded → refunded
 ```
 
-Any other transition is rejected:
+Any other transition is rejected with `409`. `InvalidTransitionError` is an app error class, so register a handler for it in `createApp({ domainHandlers })`; an unregistered error becomes a `500` (see [Errors](../reference/errors.md)):
 
 ```ts
+import {
+  DomainError,
+  createApp,
+  createProblemDetailsFactory,
+  createSimpleDomainHandler,
+  loadAppSettings,
+} from '@hideyukimori/nene2-framework';
+
+export class InvalidTransitionError extends DomainError {
+  constructor(
+    readonly from: string,
+    readonly to: string,
+  ) {
+    super(`Cannot move a payment from ${from} to ${to}`);
+    this.name = 'InvalidTransitionError';
+  }
+}
+
+const settings = loadAppSettings();
+const problems = createProblemDetailsFactory(settings.problemDetailsBaseUrl);
+
+const { app } = await createApp({
+  settings,
+  domainHandlers: [
+    createSimpleDomainHandler(problems, {
+      ExceptionClass: InvalidTransitionError,
+      problemType: 'invalid-transition',
+      title: 'Invalid Transition',
+      status: 409,
+      detailFromError: (error) => error.message,
+    }),
+  ],
+});
+```
+
+The transition itself is a conditional UPDATE, so two deliveries racing on the same payment cannot both apply it:
+
+```ts
+import {
+  ResourceNotFoundError,
+  utcNowIso,
+  type DatabaseQueryExecutor,
+} from '@hideyukimori/nene2-framework';
+
 const VALID_TRANSITIONS: Record<string, { from: string; to: string }> = {
   'payment.succeeded': { from: 'pending', to: 'succeeded' },
   'payment.failed': { from: 'pending', to: 'failed' },
   'payment.refunded': { from: 'succeeded', to: 'refunded' },
 };
 
-async processEvent(eventType: string, externalId: string): Promise<void> {
+async function processEvent(
+  tx: DatabaseQueryExecutor,
+  eventType: string,
+  externalId: string,
+): Promise<void> {
   const transition = VALID_TRANSITIONS[eventType];
   if (!transition) return; // unknown event type — ignore
 
-  const payment = await repo.findByExternalId(externalId);
-  if (!payment) throw new PaymentNotFoundError(externalId);
+  const payment = await tx.fetchOne('SELECT id, status FROM payments WHERE external_id = ?', [
+    externalId,
+  ]);
+  if (!payment) throw new ResourceNotFoundError('payment', externalId); // → 404
 
-  if (payment.status !== transition.from) {
-    throw new InvalidTransitionError(payment.status, transition.to); // → 409
+  const updated = await tx.execute(
+    'UPDATE payments SET status = ?, updated_at = ? WHERE id = ? AND status = ?',
+    [transition.to, utcNowIso(), Number(payment['id']), transition.from],
+  );
+  if (updated === 0) {
+    throw new InvalidTransitionError(String(payment['status']), transition.to); // → 409
   }
-
-  await repo.updateStatus(payment.id, transition.to, utcNowIso());
 }
 ```
 
 ## Idempotent webhook handler
 
-```ts
-app.post('/webhooks/payment', async (c) => {
-  const body = await c.req.json();
-  const eventId: string = body.event_id;
-  const eventType: string = body.event_type;
-  const externalId: string = body.data?.payment_id;
+Record the event and apply the transition in one transaction. Inserting the event first makes the `UNIQUE event_id` constraint the idempotency gate: a duplicate delivery fails the INSERT, and nothing is applied twice. If the transition fails, the event row is rolled back too, so the provider's retry is processed again.
 
-  // Idempotency: check if already processed
-  const existing = await executor.fetchOne('SELECT id FROM webhook_events WHERE event_id = ?', [
-    eventId,
-  ]);
-  if (existing) {
-    return c.json({ status: 'already_processed' }, 200); // 200 — tell provider to stop retrying
+```ts
+import {
+  ValidationException,
+  classifyDatabaseError,
+  runTransaction,
+  utcNowIso,
+} from '@hideyukimori/nene2-framework';
+
+app.post('/webhooks/payment', async (c) => {
+  // Malformed JSON from c.req.json() would otherwise become a 500.
+  let body: { event_id?: unknown; event_type?: unknown; data?: { payment_id?: unknown } };
+  try {
+    body = await c.req.json();
+  } catch {
+    throw ValidationException.single('body', 'Body must be valid JSON', 'invalid_json');
+  }
+  const eventId = body.event_id;
+  const eventType = body.event_type;
+  const externalId = body.data?.payment_id;
+  if (
+    typeof eventId !== 'string' ||
+    typeof eventType !== 'string' ||
+    typeof externalId !== 'string'
+  ) {
+    throw ValidationException.single(
+      'body',
+      'event_id, event_type and data.payment_id are required',
+      'required',
+    );
   }
 
-  await processEvent(eventType, externalId);
-
-  // Record as processed
   try {
-    await executor.execute(
-      'INSERT INTO webhook_events (event_id, event_type, payload, processed_at) VALUES (?, ?, ?, ?)',
-      [eventId, eventType, JSON.stringify(body), utcNowIso()],
-    );
+    await runTransaction(transactionManager, async (tx) => {
+      await tx.insert(
+        'INSERT INTO webhook_events (event_id, event_type, payload, processed_at) VALUES (?, ?, ?, ?)',
+        [eventId, eventType, JSON.stringify(body), utcNowIso()],
+      );
+      await processEvent(tx, eventType, externalId);
+    });
   } catch (err) {
-    if (classifyDatabaseError(err) === 'unique-violation') {
-      return c.json({ status: 'already_processed' }, 200); // race condition — safe to ignore
+    // runTransaction wraps driver errors; classifyDatabaseError also checks `cause`.
+    if (classifyDatabaseError(err) === 'unique') {
+      return c.json({ status: 'already_processed' }, 200); // 200 — tell provider to stop retrying
     }
     throw err;
   }
@@ -137,7 +214,9 @@ app.post('/webhooks/payment', async (c) => {
 });
 ```
 
-Always return **200** to the payment provider to stop retry loops — even for duplicate events. Return 4xx only for signature failures or completely malformed payloads.
+`transactionManager` is `database.transactionManager` from `createApp()` (present when a database URL is configured). `classifyDatabaseError()` returns `'unique'`, `'foreign_key'` or `undefined`.
+
+Return **200** for duplicate events so the provider stops retrying. Return 4xx for signature failures, malformed payloads, and (as above) invalid transitions; providers usually retry any non-2xx response, so make sure a retry of a rejected event is harmless.
 
 ## Security checklist
 

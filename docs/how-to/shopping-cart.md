@@ -1,6 +1,10 @@
+---
+category: product
+---
+
 # Shopping Cart
 
-Per-user cart with quantity-accumulating add (idempotent), `quantity=0` delete shorthand, and per-product item totals. Cart is ephemeral — prices are read from the `products` table at query time, not snapshotted into the cart.
+Per-user cart with quantity-accumulating add, `quantity=0` delete shorthand, and per-product item totals. Cart is ephemeral — prices are read from the `products` table at query time, not snapshotted into the cart.
 
 ## Endpoints
 
@@ -32,51 +36,87 @@ Design notes:
 - `CHECK (quantity > 0)` — zero-quantity rows are impossible; `quantity=0` PUT deletes instead
 - Price is joined from a `products` table at read time — no price snapshot needed for ephemeral carts
 
-## Idempotent add (quantity accumulation)
+## Add accumulates quantity
 
 POST `/cart/items` with an already-present `product_id` adds to the existing quantity (200), not a new row (201).
 
+Do the accumulation in SQL (`quantity = quantity + ?`) rather than reading the row and writing back `existing + quantity`: two concurrent adds that read the same quantity would otherwise lose one of the increments.
+
 ```ts
-async addItem(userId: string, productId: number, quantity: number): Promise<{ status: 200 | 201; item: CartItem }> {
-  const existing = await this.repo.findCartItem(userId, productId);
+import { classifyDatabaseError, utcNowIso } from '@hideyukimori/nene2-framework';
+
+async addItem(userId: string, productId: number, quantity: number): Promise<{ status: 200 | 201 }> {
   const now = utcNowIso();
+  const updated = await executor.execute(
+    'UPDATE cart_items SET quantity = quantity + ?, updated_at = ? WHERE user_id = ? AND product_id = ?',
+    [quantity, now, userId, productId],
+  );
+  if (updated > 0) return { status: 200 };
 
-  if (existing) {
-    const newQty = existing.quantity + quantity;
-    await this.repo.updateQuantity(userId, productId, newQty, now);
-    return { status: 200, item: { ...existing, quantity: newQty, updatedAt: now } };
+  try {
+    await executor.insert(
+      'INSERT INTO cart_items (user_id, product_id, quantity, added_at, updated_at) VALUES (?, ?, ?, ?, ?)',
+      [userId, productId, quantity, now, now],
+    );
+    return { status: 201 };
+  } catch (err) {
+    // A concurrent request inserted the row first — accumulate into it instead.
+    if (classifyDatabaseError(err) !== 'unique') throw err;
+    await executor.execute(
+      'UPDATE cart_items SET quantity = quantity + ?, updated_at = ? WHERE user_id = ? AND product_id = ?',
+      [quantity, now, userId, productId],
+    );
+    return { status: 200 };
   }
-
-  const item = await this.repo.insert(userId, productId, quantity, now);
-  return { status: 201, item };
 }
 ```
 
-In the handler:
+In the handler, read the item back and return it with the status:
 
 ```ts
 const result = await useCase.addItem(userId, body.productId, body.quantity);
-return c.json(result.item, result.status);
+const item = await cartRepo.findCartItem(userId, body.productId);
+return c.json(item, result.status);
 ```
+
+Accumulation is not idempotent: a client that retries a timed-out POST adds the quantity twice. If that matters, put `idempotencyMiddleware` in front of `/cart/items` (see [Request deduplication](request-deduplication.md)).
 
 ## `quantity=0` deletes the item
 
 PUT `/cart/items/:productId` with `quantity: 0` removes the item and returns 204. This is more ergonomic than forcing clients to switch between PUT and DELETE:
 
 ```ts
-app.put('/cart/items/:productId', async (c) => {
-  const productId = Number(c.req.param('productId'));
-  const body = await c.req.json();
-  const quantity = validateQuantityAllowZero(body.quantity); // integer >= 0
+import {
+  ResourceNotFoundError,
+  ValidationException,
+  authSubFromContext,
+  utcNowIso,
+} from '@hideyukimori/nene2-framework';
 
-  const userId = authSubFromContext(c);
+app.put('/cart/items/:productId', async (c) => {
+  const userId = authSubFromContext(c.get('authClaims'));
+  if (userId === undefined) throw new Error('bearer middleware must cover /cart');
+
+  const productId = Number(c.req.param('productId'));
+  let body: { quantity?: unknown };
+  try {
+    body = await c.req.json();
+  } catch {
+    // c.req.json() throws on malformed JSON, which would otherwise become a 500
+    throw ValidationException.single('body', 'Body must be valid JSON', 'invalid_json');
+  }
+  const quantity = validateQuantityAllowZero(body.quantity); // integer >= 0
 
   if (quantity === 0) {
     await cartRepo.removeItem(userId, productId);
     return c.body(null, 204);
   }
 
-  await cartRepo.updateQuantity(userId, productId, quantity, utcNowIso());
+  const updated = await executor.execute(
+    'UPDATE cart_items SET quantity = ?, updated_at = ? WHERE user_id = ? AND product_id = ?',
+    [quantity, utcNowIso(), userId, productId],
+  );
+  if (updated === 0) throw new ResourceNotFoundError('cart item', productId);
   return c.json({ message: 'updated' });
 });
 ```
@@ -146,8 +186,10 @@ async getCart(userId: string): Promise<CartResponse> {
 The `WHERE user_id = ?` filter ensures each user's cart is independent. Never accept `user_id` from the request body — always read it from the JWT:
 
 ```ts
-const userId = authSubFromContext(c); // from JWT sub — cannot be spoofed
+const userId = authSubFromContext(c.get('authClaims')); // from JWT sub — cannot be spoofed
 ```
+
+`authClaims` is only set on paths the bearer middleware covers. Register the cart routes with `createApp({ bearerIncludePaths: ['/cart'] })`: requests without a valid token then get `401` before reaching the handler. Without it, `authSubFromContext()` returns `undefined`.
 
 ## Framework features used
 
@@ -155,4 +197,6 @@ const userId = authSubFromContext(c); // from JWT sub — cannot be spoofed
 | ---------------- | ---------------------------------------- |
 | JWT sub          | `authSubFromContext`                     |
 | UTC timestamps   | `utcNowIso`                              |
+| UNIQUE violation | `classifyDatabaseError`                  |
+| Not found        | `ResourceNotFoundError`                  |
 | Validation error | `ValidationException`, `ValidationError` |

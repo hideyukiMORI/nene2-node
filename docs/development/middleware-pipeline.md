@@ -2,25 +2,37 @@
 
 Order in `createApp()` — outermost first. **Production:** see [production-deployment.md](production-deployment.md) and [environment-variables.md](environment-variables.md).
 
-### Review checklist (FT#1)
+| #   | Middleware             | Notes                                                                                                         |
+| --- | ---------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 1   | `onError` / `notFound` | Problem Details (Hono hooks, not `use`)                                                                       |
+| 2   | Request id             | `X-Request-Id`: a valid incoming 32-hex id is reused, otherwise one is generated                              |
+| 3   | Security headers       | CSP, nosniff, etc. HSTS only when `NENE2_NODE_APP_ENV=production`                                             |
+| 4   | Request logging        | JSON lines; `NENE2_NODE_REQUEST_LOGGING`                                                                      |
+| 5   | CORS                   | Explicit `NENE2_NODE_CORS_ORIGINS` only                                                                       |
+| 6   | Request size limit     | Default 1 MiB, checked against `Content-Length`                                                               |
+| 7   | Throttle               | Only when `NENE2_NODE_THROTTLE_LIMIT` is set; in-memory store                                                 |
+| 8   | API key auth           | `/machine/health` only                                                                                        |
+| 9   | Bearer token           | `/examples/protected`, `/examples/notes`, `/examples/tags` (when examples are on) + your `bearerIncludePaths` |
+| 10  | Routes                 | System routes (`/`, `/health`, `/machine/health`), example routes, then the routes you add                    |
 
-- [ ] New `app.use` matches table order below
-- [ ] Example route registrars listed in row 10 when adding domains
-- [ ] Env vars documented in `environment-variables.md`
+## Adding your own middleware and routes
 
-| #   | Middleware             | Notes                                                |
-| --- | ---------------------- | ---------------------------------------------------- |
-| 1   | `onError` / `notFound` | Problem Details (Hono hooks, not `use`)              |
-| 2   | Request id             | `X-Request-Id`                                       |
-| 3   | Security headers       | CSP, nosniff, etc.                                   |
-| 4   | Request logging        | JSON lines; skippable via settings                   |
-| 5   | CORS                   | Explicit `NENE2_NODE_CORS_ORIGINS` only              |
-| 6   | Request size limit     | Default 1 MiB                                        |
-| 7   | Throttle               | Optional; in-memory store for dev/tests              |
-| 8   | API key auth           | `/machine/health`                                    |
-| 9   | Bearer token           | `/examples/protected`                                |
-| 10  | Routes                 | Handlers + `registerNoteRoutes`, `registerTagRoutes` |
+Everything you register on the returned `app` comes after row 9. Hono runs handlers in registration order, so:
 
-Environment variables: [environment-variables.md](environment-variables.md) (`loadAppSettings` in `src/config/app-settings.ts`).
+- a middleware you add with `app.use()` applies only to routes registered **after** it — not to `/`, `/health`, or the example routes, which `createApp()` has already registered;
+- your routes are already behind rows 2–9, so Bearer protection only needs the path in `bearerIncludePaths`.
 
-**Example registrars:** `registerNoteRoutes`, `registerTagRoutes` — add new ones to row 10 when introducing example domains.
+```typescript
+import { createApp } from '@hideyukimori/nene2-framework';
+
+const { app } = await createApp({ bearerIncludePaths: ['/orders'] });
+
+app.use('/orders/*', async (c, next) => {
+  c.header('Cache-Control', 'no-store');
+  await next();
+});
+
+app.get('/orders/:id', (c) => c.json({ id: c.req.param('id'), owner: c.get('authClaims')['sub'] }));
+```
+
+Environment variables: [environment-variables.md](environment-variables.md).

@@ -1,3 +1,7 @@
+---
+category: product
+---
+
 # Multi-Step Workflow
 
 Sequential approval workflow where each step must be approved before advancing. Steps are ordered and tracked; the run carries a status state machine.
@@ -72,7 +76,8 @@ async addStep(workflowId: number, name: string): Promise<WorkflowStep> {
     [workflowId],
   );
   const nextOrder = Number(maxRow?.['max_order'] ?? 0) + 1;
-  const id = await executor.execute(
+  // insert() returns the new id; execute() returns the affected-row count.
+  const id = await executor.insert(
     'INSERT INTO workflow_steps (workflow_id, name, step_order) VALUES (?, ?, ?)',
     [workflowId, name, nextOrder],
   );
@@ -80,32 +85,86 @@ async addStep(workflowId: number, name: string): Promise<WorkflowStep> {
 }
 ```
 
-## Approve action
+Two concurrent `addStep` calls can compute the same `nextOrder`; the second INSERT then hits `UNIQUE (workflow_id, step_order)` and the framework answers `409 Conflict`, so the client can retry.
+
+## Errors
+
+A missing run uses the framework's `ResourceNotFoundError` (404, registered by default). "Run already finished" is an app error, so it needs its own handler in `createApp({ domainHandlers })`; without one it becomes a 500. See [Errors](../reference/errors.md).
 
 ```ts
-async approve(runId: number, actor: string, comment: string): Promise<WorkflowRun> {
-  const run = await repo.findRunById(runId);
-  if (!run) throw new RunNotFoundError(runId);
-  if (run.status !== 'in_progress') throw new RunAlreadyFinishedError(); // 409
+import {
+  DomainError,
+  createApp,
+  createProblemDetailsFactory,
+  createSimpleDomainHandler,
+  loadAppSettings,
+} from '@hideyukimori/nene2-framework';
 
-  // Record the action
-  await executor.execute(
-    'INSERT INTO workflow_actions (run_id, step_id, action, actor, comment, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-    [runId, run.currentStepId, 'approve', actor, comment, utcNowIso()],
-  );
-
-  // Find next step
-  const nextStep = await repo.findNextStep(run.workflowId, run.currentStepId!);
-
-  if (nextStep) {
-    // Advance to next step
-    await repo.updateRun(runId, { currentStepId: nextStep.id, updatedAt: utcNowIso() });
-    return { ...run, currentStepId: nextStep.id };
-  } else {
-    // Last step — complete
-    await repo.updateRun(runId, { status: 'completed', currentStepId: null, updatedAt: utcNowIso() });
-    return { ...run, status: 'completed', currentStepId: null };
+export class RunAlreadyFinishedError extends DomainError {
+  constructor(readonly runId: number) {
+    super(`Workflow run ${runId} is not in progress`);
+    this.name = 'RunAlreadyFinishedError';
   }
+}
+
+const settings = loadAppSettings();
+const problems = createProblemDetailsFactory(settings.problemDetailsBaseUrl);
+
+const { app } = await createApp({
+  settings,
+  domainHandlers: [
+    createSimpleDomainHandler(problems, {
+      ExceptionClass: RunAlreadyFinishedError,
+      problemType: 'run-already-finished',
+      title: 'Run Already Finished',
+      status: 409,
+      detailFromError: (error) => error.message,
+    }),
+  ],
+});
+```
+
+## Approve action
+
+Record the action and advance the run in one transaction. The UPDATE only matches while the run is still `in_progress` on the same step, so two concurrent approvals cannot both advance it: the loser updates 0 rows and gets a 409.
+
+```ts
+import { ResourceNotFoundError, runTransaction, utcNowIso } from '@hideyukimori/nene2-framework';
+
+async approve(runId: number, actor: string, comment: string): Promise<WorkflowRun> {
+  return runTransaction(transactionManager, async (tx) => {
+    const run = await findRunById(tx, runId);
+    if (!run) throw new ResourceNotFoundError('workflow run', runId);
+    if (run.status !== 'in_progress' || run.currentStepId === null) {
+      throw new RunAlreadyFinishedError(runId); // 409
+    }
+
+    const nextStep = await tx.fetchOne(
+      `SELECT s.id FROM workflow_steps s
+         JOIN workflow_steps cur ON cur.id = ?
+        WHERE s.workflow_id = ? AND s.step_order > cur.step_order
+        ORDER BY s.step_order LIMIT 1`,
+      [run.currentStepId, run.workflowId],
+    );
+    const nextStepId = nextStep ? Number(nextStep['id']) : null;
+    const status = nextStepId === null ? 'completed' : 'in_progress';
+    const now = utcNowIso();
+
+    // Compare-and-set: only advance from the step we read.
+    const updated = await tx.execute(
+      `UPDATE workflow_runs SET status = ?, current_step_id = ?, updated_at = ?
+        WHERE id = ? AND status = 'in_progress' AND current_step_id = ?`,
+      [status, nextStepId, now, runId, run.currentStepId],
+    );
+    if (updated === 0) throw new RunAlreadyFinishedError(runId);
+
+    await tx.insert(
+      'INSERT INTO workflow_actions (run_id, step_id, action, actor, comment, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+      [runId, run.currentStepId, 'approve', actor, comment, now],
+    );
+
+    return { ...run, status, currentStepId: nextStepId, updatedAt: now };
+  });
 }
 ```
 
@@ -113,23 +172,37 @@ async approve(runId: number, actor: string, comment: string): Promise<WorkflowRu
 
 ```ts
 async reject(runId: number, actor: string, comment: string): Promise<void> {
-  const run = await repo.findRunById(runId);
-  if (!run) throw new RunNotFoundError(runId);
-  if (run.status !== 'in_progress') throw new RunAlreadyFinishedError(); // 409
+  await runTransaction(transactionManager, async (tx) => {
+    const run = await findRunById(tx, runId);
+    if (!run) throw new ResourceNotFoundError('workflow run', runId);
+    if (run.status !== 'in_progress' || run.currentStepId === null) {
+      throw new RunAlreadyFinishedError(runId); // 409
+    }
 
-  await executor.execute(
-    'INSERT INTO workflow_actions (run_id, step_id, action, actor, comment, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-    [runId, run.currentStepId, 'reject', actor, comment, utcNowIso()],
-  );
-  await repo.updateRun(runId, { status: 'rejected', currentStepId: null, updatedAt: utcNowIso() });
+    const now = utcNowIso();
+    const updated = await tx.execute(
+      `UPDATE workflow_runs SET status = 'rejected', current_step_id = NULL, updated_at = ?
+        WHERE id = ? AND status = 'in_progress' AND current_step_id = ?`,
+      [now, runId, run.currentStepId],
+    );
+    if (updated === 0) throw new RunAlreadyFinishedError(runId);
+
+    await tx.insert(
+      'INSERT INTO workflow_actions (run_id, step_id, action, actor, comment, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+      [runId, run.currentStepId, 'reject', actor, comment, now],
+    );
+  });
 }
 ```
 
+`actor` should come from the verified token (`authSubFromContext(c.get('authClaims'))`), not from the request body. The routes must be listed in `createApp({ bearerIncludePaths: ['/runs'] })`, or no claims are set.
+
 ## Framework features used
 
-| Feature           | Import                                   |
-| ----------------- | ---------------------------------------- |
-| JWT sub           | `authSubFromContext`                     |
-| UTC timestamps    | `utcNowIso`                              |
-| Atomic multi-step | `runTransaction`                         |
-| Validation        | `ValidationException`, `ValidationError` |
+| Feature           | Import                                                              |
+| ----------------- | ------------------------------------------------------------------- |
+| JWT sub           | `authSubFromContext`                                                |
+| UTC timestamps    | `utcNowIso`                                                         |
+| Atomic multi-step | `runTransaction`                                                    |
+| Errors            | `ResourceNotFoundError`, `DomainError`, `createSimpleDomainHandler` |
+| Validation        | `ValidationException`, `ValidationError`                            |

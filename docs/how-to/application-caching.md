@@ -1,3 +1,7 @@
+---
+category: infrastructure
+---
+
 # Application Caching (Cache-Aside)
 
 Cache-Aside pattern with TTL-based expiry, write-through invalidation, and cache statistics. Works with any key-value store.
@@ -70,7 +74,7 @@ app.get('/products/:id', async (c) => {
   if (cached) return c.json(cached);
 
   const product = await productRepo.findById(id);
-  if (!product) throw new ProductNotFoundError(id);
+  if (!product) throw new ResourceNotFoundError('product', id); // → 404 (default handler)
 
   cache.set(cacheKey, product, PRODUCT_TTL_MS);
   return c.json(product);
@@ -119,22 +123,27 @@ app.post('/products', async (c) => {
 
 ## Redis-backed cache
 
-Use the framework's Redis client for a distributed cache that survives process restarts:
+Use the framework's Redis client for a distributed cache that survives process restarts. It needs the optional peer dependency `redis` (`npm install redis`):
 
 ```ts
 import { createRedisKeyValueClientFromUrl } from '@hideyukimori/nene2-framework';
 
 const redis = await createRedisKeyValueClientFromUrl(process.env['REDIS_URL']!);
 
-// SET with TTL
-await redis.set('product:1', JSON.stringify(product), { ttlMs: 60_000 });
+// SET with TTL — EX is in seconds
+await redis.set('product:1', JSON.stringify(product), { EX: 60 });
 
 // GET
 const raw = await redis.get('product:1');
-const product = raw ? (JSON.parse(raw) as Product) : null;
+const cachedProduct = raw ? (JSON.parse(raw) as Product) : null;
+
+// Invalidate
+await redis.del('product:1');
 ```
 
 ## Cache stats endpoint
+
+These are operational endpoints — keep them behind admin authentication (or off the public router) in production.
 
 ```ts
 app.get('/cache/stats', (c) => c.json(cache.stats()));

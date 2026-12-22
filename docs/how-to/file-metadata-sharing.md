@@ -1,3 +1,7 @@
+---
+category: product
+---
+
 # File Metadata & Sharing
 
 File metadata management (no actual file storage) with three-tier access control: owner, edit-share, and view-share. Existence-privacy prevents IDOR probing. Edit-shares cannot escalate `visibility`.
@@ -61,19 +65,31 @@ View-share (file_shares.can_edit = 0) or public file
 Other users' private files return **404** — not 403 — on GET. Returning 403 confirms the file exists, enabling ID enumeration.
 
 ```ts
-const file = await repo.findById(fileId);
-if (!file) throw new FileNotFoundError(fileId); // 404
+import {
+  assertResourceOwner,
+  authSubFromContext,
+  ResourceAccessDeniedError,
+  ResourceNotFoundError,
+} from '@hideyukimori/nene2-framework';
 
-const userId = authSubFromContext(c);
+const file = await repo.findById(fileId);
+if (!file) throw new ResourceNotFoundError('file', fileId); // 404
+
+const userId = authSubFromContext(c.get('authClaims'));
 const isOwner = file.userId === userId;
 
 if (!isOwner) {
-  const share = await repo.findShare(fileId, userId);
+  const share = userId !== undefined ? await repo.findShare(fileId, userId) : null;
   const canAccess = share !== null || file.visibility === 'public';
-  if (!canAccess) throw new FileNotFoundError(fileId); // 404 — hide existence
-  if (isMutation && share?.canEdit !== 1) throw new ResourceAccessDeniedError(); // 403
+  if (!canAccess) throw new ResourceNotFoundError('file', fileId); // 404 — hide existence
+  if (isMutation && share?.canEdit !== 1) throw new ResourceAccessDeniedError('file', fileId); // 403
 }
+
+// DELETE /files/:fileId and the /shares routes are owner-only — an edit-share must not pass:
+assertResourceOwner(file.userId, userId, 'file', fileId); // 403 unless owner
 ```
+
+`ResourceNotFoundError` (404) and `ResourceAccessDeniedError` (403) are mapped by the handlers `createApp` registers by default. `authClaims` — and therefore the JWT `sub` — is only set on paths listed in `createApp({ bearerIncludePaths: ['/files'] })`, which also makes a valid token mandatory for every `/files` route.
 
 ### `visibility` escalation prevention
 
@@ -90,11 +106,10 @@ The `GET /files` response includes files the caller owns **plus** files shared w
 
 ```ts
 const rows = await executor.fetchAll(
-  `SELECT f.*, u.name AS owner_name,
+  `SELECT f.*,
           CASE WHEN f.user_id = ? THEN 1 ELSE fs.can_edit END AS can_edit,
           CASE WHEN f.user_id = ? THEN 1 ELSE 0 END AS is_owner
    FROM files f
-   JOIN users u ON u.id = f.user_id
    LEFT JOIN file_shares fs ON fs.file_id = f.id AND fs.shared_with_user_id = ?
    WHERE f.user_id = ? OR fs.shared_with_user_id = ?
    ORDER BY f.created_at DESC, f.id DESC`,
@@ -104,12 +119,15 @@ const rows = await executor.fetchAll(
 
 ## Cascade delete
 
-When a file is deleted, remove its shares first (FK constraint):
+When a file is deleted, remove its shares first (FK constraint), in one transaction:
 
 ```ts
 async delete(fileId: number): Promise<void> {
-  await executor.execute('DELETE FROM file_shares WHERE file_id = ?', [fileId]);
-  await executor.execute('DELETE FROM files WHERE id = ?', [fileId]);
+  // transactionManager: database.transactionManager from createApp()
+  await runTransaction(transactionManager, async (tx) => {
+    await tx.execute('DELETE FROM file_shares WHERE file_id = ?', [fileId]);
+    await tx.execute('DELETE FROM files WHERE id = ?', [fileId]);
+  });
 }
 ```
 
@@ -134,15 +152,16 @@ Or use `ON DELETE CASCADE` on the FK definition to let the DB handle it.
 | IDOR on mutation         | 403 after confirming access is denied                   |
 | Owner injection via body | Always use JWT sub; ignore any `user_id` in body        |
 | Visibility escalation    | Override `visibility` with current value for non-owners |
-| Duplicate share          | `UNIQUE` constraint + `classifyDatabaseError`           |
+| Duplicate share          | `UNIQUE` constraint → automatic 409                     |
 
 ## Framework features used
 
-| Feature                | Import                                   |
-| ---------------------- | ---------------------------------------- |
-| JWT sub                | `authSubFromContext`                     |
-| BOLA ownership         | `assertResourceOwner`                    |
-| 403 handler            | `createResourceAccessDeniedHandler`      |
-| UNIQUE violation → 409 | `classifyDatabaseError`                  |
-| UTC timestamps         | `utcNowIso`                              |
-| Validation             | `ValidationException`, `ValidationError` |
+| Feature                | Import                                                                  |
+| ---------------------- | ----------------------------------------------------------------------- |
+| JWT sub                | `authSubFromContext`                                                    |
+| BOLA ownership         | `assertResourceOwner`                                                   |
+| 403 / 404              | `ResourceAccessDeniedError`, `ResourceNotFoundError` (default handlers) |
+| UNIQUE violation → 409 | automatic (`classifyDatabaseError`)                                     |
+| Atomic delete          | `runTransaction`                                                        |
+| UTC timestamps         | `utcNowIso`                                                             |
+| Validation             | `ValidationException`, `ValidationError`                                |

@@ -1,3 +1,7 @@
+---
+category: security
+---
+
 # Inbound Webhook Receiver
 
 Receive webhooks from multiple external sources, validate a per-source HMAC signature, and store events with idempotency.
@@ -42,6 +46,12 @@ Each source has its own secret. Validate **before** the idempotency check:
 ```ts
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
+import {
+  ResourceNotFoundError,
+  ValidationException,
+  problemDetailsFromContext,
+} from '@hideyukimori/nene2-framework';
+
 function verifySignature(rawBody: string, sigHeader: string, secret: string): boolean {
   if (!sigHeader.startsWith('sha256=')) return false;
   const expected = createHmac('sha256', secret).update(rawBody).digest('hex');
@@ -54,45 +64,83 @@ function verifySignature(rawBody: string, sigHeader: string, secret: string): bo
 app.post('/sources/:id/receive', async (c) => {
   const sourceId = Number(c.req.param('id'));
   const source = await sourceRepo.findById(sourceId);
-  if (!source || !source.active) return c.json({ error: 'Source not found' }, 404);
+  if (!source || !source.active) throw new ResourceNotFoundError('webhook source', sourceId);
 
   const rawBody = await c.req.text();
   const sig = c.req.header('X-Signature-256') ?? '';
 
   if (!verifySignature(rawBody, sig, source.secret)) {
-    return c.json({ error: 'Invalid signature' }, 401);
+    return problemDetailsFromContext(
+      problems,
+      c,
+      'unauthorized',
+      'Unauthorized',
+      401,
+      'Invalid signature.',
+    );
   }
 
-  const body = JSON.parse(rawBody) as { event_id: string; event_type: string };
-  // ...
+  // JSON.parse throws on a malformed body; an uncaught throw becomes a 500.
+  let body: { event_id?: unknown; event_type?: unknown };
+  try {
+    body = JSON.parse(rawBody) as typeof body;
+  } catch {
+    throw ValidationException.single('body', 'Body must be valid JSON', 'invalid_json');
+  }
+  if (typeof body.event_id !== 'string' || typeof body.event_type !== 'string') {
+    throw ValidationException.single(
+      'event_id',
+      'event_id and event_type are required',
+      'required',
+    );
+  }
+
+  return storeEvent(c, sourceId, body.event_id, body.event_type, rawBody);
 });
 ```
+
+`problems` is the Problem Details factory returned by `createApp()`. Throwing `ResourceNotFoundError` gives a 404 Problem Details response through the handlers `createApp()` registers by default.
 
 Alternatively use `webhookSignatureMiddleware` from the framework for a single-source setup.
 
 ## Idempotent event storage
 
 ```ts
-const existing = await executor.fetchOne(
-  'SELECT id FROM inbound_events WHERE source_id = ? AND event_id = ?',
-  [sourceId, body.event_id],
-);
-if (existing) {
-  return c.json({ status: 'already_processed' }, 200);
-}
+import type { Context } from 'hono';
 
-try {
-  await executor.execute(
-    'INSERT INTO inbound_events (source_id, event_id, event_type, payload, processed_at) VALUES (?, ?, ?, ?, ?)',
-    [sourceId, body.event_id, body.event_type, rawBody, utcNowIso()],
+import { classifyDatabaseError, utcNowIso } from '@hideyukimori/nene2-framework';
+
+async function storeEvent(
+  c: Context,
+  sourceId: number,
+  eventId: string,
+  eventType: string,
+  rawBody: string,
+): Promise<Response> {
+  const existing = await executor.fetchOne(
+    'SELECT id FROM inbound_events WHERE source_id = ? AND event_id = ?',
+    [sourceId, eventId],
   );
-} catch (err) {
-  if (classifyDatabaseError(err) === 'unique-violation') {
-    return c.json({ status: 'already_processed' }, 200); // race condition
+  if (existing) {
+    return c.json({ status: 'already_processed' }, 200);
   }
-  throw err;
+
+  try {
+    await executor.insert(
+      'INSERT INTO inbound_events (source_id, event_id, event_type, payload, processed_at) VALUES (?, ?, ?, ?, ?)',
+      [sourceId, eventId, eventType, rawBody, utcNowIso()],
+    );
+  } catch (err) {
+    if (classifyDatabaseError(err) === 'unique') {
+      return c.json({ status: 'already_processed' }, 200); // race condition
+    }
+    throw err;
+  }
+  return c.json({ status: 'accepted' }, 202);
 }
 ```
+
+`classifyDatabaseError()` returns `'unique'`, `'foreign_key'` or `undefined`. If you rethrow a UNIQUE violation instead of catching it, the framework's error handler answers `409 Conflict`.
 
 ## Secret never exposed
 
@@ -110,3 +158,5 @@ return c.json(safeSource);
 | Webhook HMAC middleware | `webhookSignatureMiddleware`, `computeWebhookSignature` |
 | UNIQUE violation        | `classifyDatabaseError`                                 |
 | UTC timestamps          | `utcNowIso`                                             |
+| Errors                  | `ResourceNotFoundError`, `ValidationException`          |
+| Problem Details         | `problemDetailsFromContext`                             |

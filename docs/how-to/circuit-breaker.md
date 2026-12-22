@@ -1,10 +1,12 @@
+---
+category: infrastructure
+---
+
 # How-to: circuit breaker
 
 A circuit breaker prevents cascading failures when calling a flaky dependency.
 After repeated failures it "trips open" and rejects calls immediately instead of
 letting slow/failed calls pile up, then probes for recovery.
-
-> Parity: PHP NENE2 FT298 (`circuitlog`). node FT180.
 
 ## Three states
 
@@ -24,8 +26,9 @@ closed ──(N consecutive failures)──▶ open ──(resetTimeoutMs elapse
 ## Usage
 
 ```ts
-import { createCircuitBreaker, CircuitOpenError } from '@hideyukimori/nene2-framework';
+import { createApp, createCircuitBreaker, CircuitOpenError } from '@hideyukimori/nene2-framework';
 
+const { app, problems } = await createApp();
 const breaker = createCircuitBreaker({ failureThreshold: 3, resetTimeoutMs: 10_000 });
 
 app.post('/charge', async (c) => {
@@ -80,10 +83,10 @@ const refund = createCircuitBreaker(); // refund outage must not block charges
 
 This breaker keeps state **in-process**. node runs one long-lived process, so —
 unlike PHP-FPM — there is no per-worker state loss to design around. For
-multi-instance deployments that must share trip state across nodes, back the
-counters with a shared store (the same adapter pattern as
-`createThrottleStorage` / Redis). The single-process breaker is sufficient for
-most APIs and for protecting a process-local dependency client.
+multi-instance deployments, each instance trips independently. The breaker has
+no storage adapter; if trip state must be shared across nodes, build your own
+breaker on a shared store such as Redis. The single-process breaker is
+sufficient for most APIs and for protecting a process-local dependency client.
 
 ## What NOT to do
 

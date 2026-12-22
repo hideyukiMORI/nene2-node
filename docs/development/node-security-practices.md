@@ -1,14 +1,14 @@
 # Node security practices (framework application developers)
 
-Extends `security-policy.md` with Node-specific guidance validated in FT43–FT54.
+Node-specific guidance for applications built on `@hideyukimori/nene2-framework`.
 
 ## Cryptography
 
-| Task             | Use                                                               |
-| ---------------- | ----------------------------------------------------------------- |
-| Secrets / tokens | `crypto.randomBytes`, `crypto.randomUUID`                         |
-| API key compare  | `timingSafeEqual` (see `api-key-auth.ts`)                         |
-| JWT (production) | IdP-backed verifier — `LocalBearerTokenVerifier` is dev/test only |
+| Task             | Use                                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------- |
+| Secrets / tokens | `crypto.randomBytes`, `crypto.randomUUID`                                                   |
+| API key compare  | `crypto.timingSafeEqual` (the built-in `/machine/health` API-key check does this)           |
+| JWT (production) | IdP-backed verifier (`createJoseJwtVerifier`) — `LocalBearerTokenVerifier` is dev/test only |
 
 Never use `Math.random()` for security-sensitive values.
 
@@ -18,17 +18,17 @@ Never use `Math.random()` for security-sensitive values.
 
 - Allowlist target hosts (no user-controlled URL passthrough).
 - Use HTTPS in production.
-- Avoid SSRF to metadata endpoints (`169.254.169.254`, `localhost` unless intended).
+- Avoid SSRF to metadata endpoints (`169.254.169.254`, `localhost` unless intended). `checkUrlSafety()` / `assertSafeUrl()` reject private, loopback, and link-local targets; `checkUrlSafetyAsync()` can also check the resolved addresses.
 
 ## Logging
 
-- Do not log `Authorization`, `X-Api-Key`, or JWT bodies.
-- Request logging middleware logs path/status/id only — see `observability.md`.
+- Do not log `Authorization`, `X-NENE2-API-Key` (or any API key header), or JWT bodies.
+- Request logging middleware logs method/path/status/duration/request id only — see [observability.md](observability.md).
 
 ## Input hardening
 
 - Reject unknown JSON fields at handler boundary when mass-assignment is a risk.
-- `parsePaginationQuery` caps `limit` at 100 — mirror for new list endpoints.
+- `parsePaginationQuery` rejects `limit` above 100 (configurable with `maxLimit`) with a 422 — apply the same bound to new list endpoints.
 - Avoid `Object.assign` from raw `req` JSON into domain entities.
 
 ## Prototype pollution
@@ -37,20 +37,21 @@ Do not merge unvalidated user objects into prototypes or global objects. Prefer 
 
 ## Environment leaks
 
-- Only `loadAppSettings()` reads `process.env` in `src/`.
+- Read `process.env` once at startup into a typed settings object (as `loadAppSettings()` does) instead of throughout your code.
 - Tests inject env via `loadAppSettings({ ... })` — never commit `.env`.
-- CI must not print secrets in logs (GitHub masks known secrets when configured).
+- Make sure your CI does not print secrets in logs.
 
 ## Throttle bypass
 
-- Review `NENE2_NODE_THROTTLE_EXCLUDE_PATHS` — each entry skips rate limiting entirely.
+- Review `NENE2_NODE_THROTTLE_EXCLUDE_PATHS` — each entry (an exact path) skips rate limiting entirely.
+- The default throttle key comes from the **first `X-Forwarded-For` entry**, which the client controls unless your proxy overwrites it. Without that header, every client shares one bucket (`ip:unknown`). Run the app behind a proxy that sets `X-Forwarded-For`, or pass your own `keyExtractor` to `throttleMiddleware`.
 - Prefer edge proxy limits for public deployments.
 
 ## Dependencies
 
-Run `npm audit` before release; document accepted risks in PR when ignoring findings.
+Run `npm audit` before each release of your app and record why any finding you ignore is acceptable.
 
 ## References
 
-- `security-policy.md`
-- `integrations/mcp-boundary.md`
+- [integrations/mcp-boundary.md](../integrations/mcp-boundary.md)
+- [throttle-storage-adapters.md](throttle-storage-adapters.md)

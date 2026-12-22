@@ -1,3 +1,7 @@
+---
+category: product
+---
+
 # Product Review & Rating System
 
 Per-product reviews with a strict one-user-one-product uniqueness constraint, integer rating validation, aggregate summary (average + star distribution), and cursor-paginated listing.
@@ -37,23 +41,30 @@ Check before inserting; re-submission after deletion is allowed (the UNIQUE row 
 ```ts
 async create(productId: number, userId: string, rating: number, body: string | null) {
   const existing = await this.repo.findByProductAndUser(productId, userId);
-  if (existing) throw new ReviewAlreadyExistsError(); // → 409
+  if (existing) throw new ReviewAlreadyExistsError(); // → 409 (needs a registered handler)
 
   const now = utcNowIso();
   return this.repo.insert({ productId, userId, rating, body, createdAt: now, updatedAt: now });
 }
 ```
 
-Alternatively, rely on the DB constraint and catch the UNIQUE violation:
+`ReviewAlreadyExistsError` is your own `DomainError` subclass. Register it with `createSimpleDomainHandler` in `createApp({ domainHandlers })` (see [Errors](../reference/errors.md)); an unregistered error class becomes a `500`.
+
+The check alone is not race-free: two concurrent requests can both pass it. The `UNIQUE (product_id, user_id)` constraint catches that case, and you do not need to catch it yourself — the framework maps any UNIQUE violation to `409 Conflict`. Catch it only if you want your own problem type:
 
 ```ts
 try {
-  await executor.execute('INSERT INTO reviews ...', [...]);
+  await executor.insert(
+    'INSERT INTO reviews (product_id, user_id, rating, body, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+    [productId, userId, rating, body, now, now],
+  );
 } catch (err) {
-  if (classifyDatabaseError(err) === 'unique-violation') throw new ReviewAlreadyExistsError();
+  if (classifyDatabaseError(err) === 'unique') throw new ReviewAlreadyExistsError();
   throw err;
 }
 ```
+
+`classifyDatabaseError()` returns `'unique'`, `'foreign_key'` or `undefined`.
 
 ## Integer rating validation
 
@@ -61,9 +72,14 @@ The `rating` field must be a whole integer in `[1, 5]`. Reject floats (JSON `4.5
 
 ```ts
 function validateRating(value: unknown): number {
+  if (value === undefined || value === null) {
+    throw new ValidationException([
+      new ValidationError('rating', 'Rating is required.', 'required'),
+    ]);
+  }
   if (typeof value !== 'number' || !Number.isInteger(value)) {
     throw new ValidationException([
-      new ValidationError('rating', 'Rating must be an integer.', 'required'),
+      new ValidationError('rating', 'Rating must be an integer.', 'invalid_type'),
     ]);
   }
   if (value < 1 || value > 5) {
@@ -105,7 +121,7 @@ async getSummary(productId: number): Promise<ReviewSummary> {
     distribution[String(row['rating'])] = Number(row['cnt']);
   }
 
-  return { total, avgRating, distribution };
+  return { total, avg_rating: avgRating, distribution };
 }
 ```
 
@@ -126,12 +142,20 @@ When there are zero reviews: `"avg_rating": null`.
 For `PUT /products/:productId/reviews/:reviewId`, verify both resource ownership **and** that the review belongs to the specified product:
 
 ```ts
+import {
+  ResourceNotFoundError,
+  assertResourceOwner,
+  authSubFromContext,
+} from '@hideyukimori/nene2-framework';
+
 const review = await repo.findById(reviewId);
 if (!review || review.productId !== productId) {
-  throw new ReviewNotFoundError(reviewId); // 404 — hide existence of other products' reviews
+  throw new ResourceNotFoundError('review', reviewId); // 404 — hide existence of other products' reviews
 }
-assertResourceOwner(review.userId, authSubFromContext(c)); // 403
+assertResourceOwner(review.userId, authSubFromContext(c.get('authClaims')), 'review', reviewId); // 403
 ```
+
+`authClaims` is only set on paths the bearer middleware covers, so list the routes in `createApp({ bearerIncludePaths: ['/products'] })`. Without it, `authSubFromContext()` returns `undefined` and every owner check answers 403. `ResourceNotFoundError` (404) and `ResourceAccessDeniedError` (403, thrown by `assertResourceOwner`) are handled by default.
 
 The `productId` cross-check prevents an attacker from editing a review of another product by guessing its ID.
 
@@ -173,12 +197,12 @@ async list(productId: number, cursor: number | undefined, count: number): Promis
 
 ## Framework features used
 
-| Feature                | Import                                   |
-| ---------------------- | ---------------------------------------- |
-| Cursor pagination      | `parseCursorQuery`                       |
-| JWT sub                | `authSubFromContext`                     |
-| BOLA ownership         | `assertResourceOwner`                    |
-| 403 handler            | `createResourceAccessDeniedHandler`      |
-| UNIQUE violation → 409 | `classifyDatabaseError`                  |
-| UTC timestamps         | `utcNowIso`                              |
-| Validation             | `ValidationException`, `ValidationError` |
+| Feature                | Import                                                                    |
+| ---------------------- | ------------------------------------------------------------------------- |
+| Cursor pagination      | `parseCursorQuery`                                                        |
+| JWT sub                | `authSubFromContext`                                                      |
+| BOLA ownership         | `assertResourceOwner`                                                     |
+| 403 / 404 errors       | `ResourceAccessDeniedError`, `ResourceNotFoundError` (handled by default) |
+| UNIQUE violation → 409 | `classifyDatabaseError`                                                   |
+| UTC timestamps         | `utcNowIso`                                                               |
+| Validation             | `ValidationException`, `ValidationError`                                  |
