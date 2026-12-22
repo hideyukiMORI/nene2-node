@@ -33,7 +33,7 @@ Use the same request id in application logs by reading it from context after mid
 ## Production
 
 - Ship stdout to your log aggregator.
-- Exclude high-cardinality health paths to reduce noise.
+- Exclude high-frequency health paths to reduce noise.
 - Never log `Authorization`, API keys, or full JWTs.
 - Redact or omit request bodies in custom loggers — the framework default does not log bodies.
 

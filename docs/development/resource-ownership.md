@@ -32,14 +32,14 @@ app.get('/orders/:id', async (c) => {
 });
 ```
 
-`assertResourceOwner(recordOwnerId, authSub, resourceLabel, resourceId)` throws `ResourceAccessDeniedError` when `authSub` is missing or differs → **403 Forbidden** Problem Details via the default `createApp()` handler. The response includes `resource` and `resourceId`.
+`assertResourceOwner(recordOwnerId, authSub, resourceLabel, resourceId)` throws `ResourceAccessDeniedError` when `authSub` is missing or differs from `recordOwnerId`. The default `createApp()` handler maps it to a **403 Forbidden** Problem Details response. The response includes `resource` and `resourceId`.
 
 `authSubFromContext()` takes the claims object (`c.get('authClaims')`), not the Hono context, and returns the `sub` claim when it is a string.
 
-Example note/tag routes (`/examples/notes`, `/examples/tags`) apply this pattern when `includeExamples` is enabled: Bearer required, list scoped to `sub`, get/update/delete call `assertResourceOwner`.
+Example note/tag routes (`/examples/notes`, `/examples/tags`) apply this pattern when `includeExamples` is enabled: a Bearer token is required, lists are scoped to `sub`, and get/update/delete call `assertResourceOwner`.
 
 ## Friction to expect
 
 - Missing check → cross-user **200** responses.
 - List endpoints need the owner in the query (`WHERE owner_id = ?`); the assert helper only guards single-row access.
-- Returning **404** instead of **403** hides existence; choose per OpenAPI policy. For 404 semantics, use `assertTenantScope()` / throw `ResourceNotFoundError` instead (see [tenant isolation](../how-to/tenant-isolation.md)).
+- Returning **404** instead of **403** hides the resource's existence; choose according to your API's policy. For 404 semantics, use `assertTenantScope()` or throw `ResourceNotFoundError` instead (see [tenant isolation](../how-to/tenant-isolation.md)).

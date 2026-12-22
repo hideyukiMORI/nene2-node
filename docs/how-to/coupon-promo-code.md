@@ -10,11 +10,11 @@ Admin-controlled coupon system with per-user usage limits, expiry, and admin RBA
 
 | Method   | Path                  | Auth  |
 | -------- | --------------------- | ----- |
-| `POST`   | `/coupons`            | admin |
+| `POST`   | `/coupons`            | Admin |
 | `GET`    | `/coupons/:code`      | Any   |
 | `POST`   | `/coupons/:code/use`  | User  |
-| `GET`    | `/coupons/:code/uses` | admin |
-| `DELETE` | `/coupons/:code`      | admin |
+| `GET`    | `/coupons/:code/uses` | Admin |
+| `DELETE` | `/coupons/:code`      | Admin |
 
 ## Schema
 
@@ -166,7 +166,7 @@ const userId = authSubFromContext(c.get('authClaims')); // from JWT sub — cann
 
 ## Idempotency via UNIQUE constraint
 
-`UNIQUE (coupon_id, user_id)` prevents double-use at the DB level even when the step-4 check races. If two requests from the same user pass step 4 together, the second `INSERT` fails; the framework classifies that as a UNIQUE violation and answers **409 Conflict** with its generic detail. To return the coupon-specific 409 instead, classify the error yourself around the transaction (`classifyDatabaseError` returns `'unique'`, `'foreign_key'` or `undefined`, and also looks at the wrapped `cause`):
+`UNIQUE (coupon_id, user_id)` prevents double use at the DB level even when the step-4 check races. If two requests from the same user pass step 4 together, the second `INSERT` fails; the framework classifies that as a UNIQUE violation and answers **409 Conflict** with its generic detail. To return the coupon-specific 409 instead, classify the error yourself around the transaction (`classifyDatabaseError` returns `'unique'`, `'foreign_key'` or `undefined`, and also looks at the wrapped `cause`):
 
 ```ts
 import { classifyDatabaseError } from '@hideyukimori/nene2-framework';

@@ -21,7 +21,7 @@
 - **nene2-js README** — “I have a NENE2 API URL and want types + fetch.”
 - **nene2-node README** — “I want to build and run a NENE2-style API on Node.”
 
-The two stay separate repositories and packages, cross-linked from both READMEs.
+The two remain separate repositories and packages, and their READMEs link to each other.
 
 ## Node server URL for client dev
 

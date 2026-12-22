@@ -4,7 +4,7 @@ category: product
 
 # Payment Webhook
 
-Receive payment provider webhooks with HMAC-SHA256 signature verification, idempotent processing via `event_id`, and guarded status-machine transitions.
+Receive payment provider webhooks with HMAC-SHA256 signature verification, idempotent processing via `event_id`, and guarded state-machine transitions.
 
 ## Endpoints
 
@@ -161,7 +161,7 @@ async function processEvent(
 
 ## Idempotent webhook handler
 
-Record the event and apply the transition in one transaction. Inserting the event first makes the `UNIQUE event_id` constraint the idempotency gate: a duplicate delivery fails the INSERT, and nothing is applied twice. If the transition fails, the event row is rolled back too, so the provider's retry is processed again.
+Record the event and apply the transition in one transaction. Inserting the event first makes the `UNIQUE event_id` constraint the idempotency gate: a duplicate delivery fails the INSERT, and nothing is applied twice. If the transition fails, the event row is rolled back too, so the provider's retry is processed as a new event.
 
 ```ts
 import {

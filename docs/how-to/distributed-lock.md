@@ -51,15 +51,15 @@ as an error.
 
 ## Behaviour & security
 
-| Scenario                             | Result              |
-| ------------------------------------ | ------------------- |
-| Acquire a free resource              | lock granted        |
-| Same owner re-acquires               | lease extended      |
-| **Acquire held by another (valid)**  | `null`              |
-| Acquire after TTL expiry (any owner) | granted — by design |
-| **Release by a different owner**     | `forbidden` 403     |
-| **Renew by a different owner**       | `forbidden` 403     |
-| Release/renew an expired lock        | `not-found`         |
+| Scenario                                               | Result              |
+| ------------------------------------------------------ | ------------------- |
+| Acquire a free resource                                | lock granted        |
+| Same owner re-acquires                                 | lease extended      |
+| **Acquire a lock held by another owner (not expired)** | `null`              |
+| Acquire after TTL expiry (any owner)                   | granted — by design |
+| **Release by a different owner**                       | `forbidden` 403     |
+| **Renew by a different owner**                         | `forbidden` 403     |
+| Release/renew an expired lock                          | `not-found`         |
 
 Expired-lock re-acquisition is intentional: the TTL is precisely how a crashed
 holder's lock is reclaimed. Tighten the window with a shorter TTL plus periodic
@@ -90,10 +90,10 @@ const locks = createLockManager({
 
 Redis keys expire in whole seconds, so `RedisLockStorage` rounds the TTL up to the next second (minimum 1 s).
 
-`LockStorage` is `get` / `putIfAbsent` (atomic) / `put` / `delete`; the atomic
+`LockStorage` consists of `get` / `putIfAbsent` (atomic) / `put` / `delete`; the atomic
 `putIfAbsent` is what guarantees only one acquirer wins. Implement it on any
 store whose set-if-absent is atomic (Redis `SET NX`, a DB `UNIQUE` insert, …).
-The in-memory store is single-threaded so its `putIfAbsent` is trivially atomic.
+The in-memory store is single-threaded, so its `putIfAbsent` is trivially atomic.
 
 `release` and `renew` are **not** atomic: they read the record, compare the owner,
 and then delete or overwrite it in a separate step. On a shared store, if the
@@ -109,5 +109,5 @@ releases a lock that has already lapsed.
 | No TTL                             | A crashed holder blocks the resource forever |
 | Release without owner check        | Any caller can free someone else's lock      |
 | Treat `acquire → null` as an error | Spurious 4xx; it just means "retry"          |
-| In-memory store for multi-instance | No mutual exclusion across nodes             |
+| In-memory store for multi-instance | No mutual exclusion across instances         |
 | Non-atomic shared-store acquire    | Two workers can both win the lock            |

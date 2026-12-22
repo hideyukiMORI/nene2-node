@@ -35,7 +35,7 @@ CREATE TABLE point_transactions (
 
 `CHECK (amount > 0)` prevents zero/negative amounts at the DB level.  
 `CHECK (balance_after >= 0)` stops a single row from recording a negative balance.  
-`UNIQUE (user_id, seq)` is what makes concurrent writes safe: every write reads the latest row, computes the next balance, and inserts with `seq + 1`. If two requests read the same latest row, only one INSERT succeeds; the other fails the UNIQUE constraint and the framework answers `409 Conflict`, so the client retries against the new balance. The CHECK constraint alone does **not** prevent a double spend: two spends that both read a balance of 100 and each spend 80 would both write `balance_after = 20`.
+`UNIQUE (user_id, seq)` is what makes concurrent writes safe: every write reads the latest row, computes the next balance, and inserts with `seq + 1`. If two requests read the same latest row, only one INSERT succeeds; the other violates the UNIQUE constraint and the framework responds with `409 Conflict`, so the client can retry against the new balance. The CHECK constraint alone does **not** prevent a double spend: two spends that both read a balance of 100 and each spend 80 would both write `balance_after = 20`.
 
 ## Balance from ledger (no separate balance column)
 
@@ -97,7 +97,7 @@ async function earn(userId: string, amount: number, description: string, referen
 }
 ```
 
-`UNIQUE reference_id` is the DB-level idempotency key. If two requests with the same reference race past the SELECT, the second INSERT violates the constraint and the framework answers `409 Conflict` (`runTransaction` keeps the driver error as `cause`, and the error handler checks it).
+`UNIQUE reference_id` is the DB-level idempotency key. If two requests with the same reference race past the SELECT, the second INSERT violates the constraint and the framework responds with `409 Conflict` (`runTransaction` keeps the driver error as `cause`, and the error handler checks it).
 
 ## Multi-layer balance protection
 
@@ -136,11 +136,11 @@ async function spend(userId: string, amount: number, description: string) {
 
 `InsufficientPointsError` extends `DomainError`, so `runTransaction` rethrows it unchanged. Register a handler for it (for example `createSimpleDomainHandler(problems, { ExceptionClass: InsufficientPointsError, problemType: 'insufficient-points', title: 'Insufficient Points', status: 409 })` in `createApp({ domainHandlers })`, see [Errors](../reference/errors.md)); otherwise it becomes a `500`.
 
-`classifyDatabaseError()` only recognises UNIQUE and FOREIGN KEY violations. A CHECK violation inside `runTransaction` is answered with `422 transaction-aborted` and the generic detail `The transaction was rolled back.`, which tells the client nothing useful, so do not rely on the CHECK constraint for the normal error path.
+`classifyDatabaseError()` only recognises UNIQUE and FOREIGN KEY violations. A CHECK violation inside `runTransaction` results in `422 transaction-aborted` with the generic detail `The transaction was rolled back.`, which tells the client nothing useful, so do not rely on the CHECK constraint for the normal error path.
 
 ## Per-transaction earn cap
 
-Prevent bulk fraud by capping the maximum earn per single transaction:
+Prevent bulk fraud by capping the number of points that can be earned in a single transaction:
 
 ```ts
 import { ValidationError, ValidationException } from '@hideyukimori/nene2-framework';

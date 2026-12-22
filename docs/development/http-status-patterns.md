@@ -19,7 +19,7 @@ Statuses that `createApp()`, its middleware, and its default error handlers prod
 
 ## 405 pattern
 
-Only the system routes `/` and `/health` register `POST` handlers that return 405 with `Allow: GET`. For your own routes, Hono matches path and method together: a request with an unregistered method on a known path falls through to `app.notFound` and answers **404**. Register explicit handlers if you want 405 there:
+Only the system routes `/` and `/health` register `POST` handlers that return 405 with `Allow: GET`. For your own routes, Hono matches path and method together: a request with an unregistered method on a known path falls through to `app.notFound` and returns **404**. Register explicit handlers if you want 405 there:
 
 ```typescript
 import { createApp, problemDetailsFromContext } from '@hideyukimori/nene2-framework';

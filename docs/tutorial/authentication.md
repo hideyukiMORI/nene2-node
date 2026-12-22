@@ -6,12 +6,12 @@ This page continues from [Database](database.md).
 
 ## The pieces
 
-| Export                     | Role                                                                         |
-| -------------------------- | ---------------------------------------------------------------------------- |
-| `bearerTokenMiddleware`    | Reads `Authorization: Bearer …`, verifies it, returns `401` on failure       |
-| `TokenVerifier`            | Interface with one method: `verify(token) → Promise<claims>`                 |
-| `LocalBearerTokenVerifier` | HS256 verifier and issuer with a shared secret, for development and tests    |
-| `createJoseJwtVerifier`    | Verifies tokens from an identity provider against its JWKS (RS256, ES256, …) |
+| Export                     | Role                                                                              |
+| -------------------------- | --------------------------------------------------------------------------------- |
+| `bearerTokenMiddleware`    | Reads `Authorization: Bearer …`, verifies the token, and returns `401` on failure |
+| `TokenVerifier`            | Interface with one method: `verify(token) → Promise<claims>`                      |
+| `LocalBearerTokenVerifier` | HS256 verifier and issuer with a shared secret, for development and tests         |
+| `createJoseJwtVerifier`    | Verifies tokens from an identity provider against its JWKS (RS256, ES256, …)      |
 
 On success the middleware stores the token's claims on the request context as `authClaims`. On failure it answers `401` with a `WWW-Authenticate: Bearer realm="api"` header, and your handler never runs.
 
@@ -124,7 +124,7 @@ export function registerBookRoutes(app: Nene2App['app'], deps: BookRoutesDeps): 
 }
 ```
 
-Then build the middleware in `src/app.ts`. `includePaths: ['/']` makes it apply to every request that reaches it; the routes you attach it to decide which requests reach it.
+Then build the middleware in `src/app.ts`. `includePaths: ['/']` makes it apply to every request that reaches it; which requests reach it depends on the routes you attach it to.
 
 ```typescript
 import {
@@ -325,7 +325,7 @@ AUTH_ISSUER=https://idp.example
 AUTH_AUDIENCE=bookshelf
 ```
 
-With `AUTH_JWKS_URI` set, `buildTokenVerifier()` returns the JWKS verifier and the local HS256 tokens from `issue-token.ts` are rejected with `401`. Do not set `NENE2_LOCAL_JWT_SECRET` in production; with the code above it is ignored when `NENE2_NODE_APP_ENV=production` anyway.
+With `AUTH_JWKS_URI` set, `buildTokenVerifier()` returns the JWKS verifier and the local HS256 tokens from `issue-token.ts` are rejected with `401`. Do not set `NENE2_LOCAL_JWT_SECRET` in production, even though the code above ignores it when `NENE2_NODE_APP_ENV=production`.
 
 ## Using the claims
 
@@ -348,4 +348,4 @@ To make each book belong to the user who created it, store `sub` in the row and 
 
 ## Next
 
-[OpenAPI and tests](openapi-and-tests.md): describe the API in OpenAPI and keep the code and the document in step with tests.
+[OpenAPI and tests](openapi-and-tests.md): describe the API in OpenAPI and use tests to keep the code and the document in step.

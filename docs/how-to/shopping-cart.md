@@ -4,7 +4,7 @@ category: product
 
 # Shopping Cart
 
-Per-user cart with quantity-accumulating add, `quantity=0` delete shorthand, and per-product item totals. Cart is ephemeral — prices are read from the `products` table at query time, not snapshotted into the cart.
+Per-user cart with quantity-accumulating add, `quantity=0` delete shorthand, and per-item subtotals. The cart is ephemeral — prices are read from the `products` table at query time, not snapshotted into the cart.
 
 ## Endpoints
 
@@ -147,7 +147,7 @@ function validateQuantity(value: unknown): number {
 
 ## Cart totals (GET /cart)
 
-Join items with product prices and compute per-item subtotals and cart total in the application layer:
+Join items with product prices and compute per-item subtotals and the cart total in the application layer:
 
 ```ts
 async getCart(userId: string): Promise<CartResponse> {
@@ -185,7 +185,7 @@ The `WHERE user_id = ?` filter ensures each user's cart is independent. Never ac
 const userId = authSubFromContext(c.get('authClaims')); // from JWT sub — cannot be spoofed
 ```
 
-`authClaims` is only set on paths the bearer middleware covers. Register the cart routes with `createApp({ bearerIncludePaths: ['/cart'] })`: requests without a valid token then get `401` before reaching the handler. Without it, `authSubFromContext()` returns `undefined`.
+`authClaims` is only set on paths the bearer middleware covers. Register the cart routes with `createApp({ bearerIncludePaths: ['/cart'] })`: requests without a valid token then get `401` before reaching the handler. Without this setting, `authSubFromContext()` returns `undefined`.
 
 ## Framework features used
 

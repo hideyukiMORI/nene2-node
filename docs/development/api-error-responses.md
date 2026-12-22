@@ -25,11 +25,11 @@ API errors are **contracts**. They must be stable, documented in OpenAPI, and sa
 
 ### Required fields
 
-| Field    | Rule                                  |
-| -------- | ------------------------------------- |
-| `type`   | Stable URI; not exception class names |
-| `title`  | Short English summary                 |
-| `status` | HTTP status code                      |
+| Field    | Rule                                    |
+| -------- | --------------------------------------- |
+| `type`   | Stable URI, not an exception class name |
+| `title`  | Short English summary                   |
+| `status` | HTTP status code                        |
 
 ### Optional fields
 
@@ -67,7 +67,7 @@ Examples:
 - `https://nene2.dev/problems/forbidden`
 - `https://nene2.dev/problems/internal-server-error`
 
-Treat these URIs as part of your API contract: once clients depend on a `type`, do not change it without a versioned, announced change.
+Treat these URIs as part of your API contract: once clients depend on a `type`, change it only in a versioned, announced release.
 
 ## Validation failures
 
@@ -115,12 +115,12 @@ The framework's own fallback follows this rule when `NENE2_NODE_APP_DEBUG` is fa
 ## Logging
 
 - `requestLoggingMiddleware` (installed by `createApp()`) writes one JSON line per request with the request id and the final status, so a 500 shows up there.
-- The error itself is printed to stderr only when `NENE2_NODE_APP_DEBUG` is true. With debug off (the production default), the framework does not log the exception or its stack; log in your own code where you can recover context.
+- The error itself is printed to stderr only when `NENE2_NODE_APP_DEBUG` is true. With debug off (the production default), the framework does not log the exception or its stack, so log it in your own code, where the context is available.
 - Never log secrets, passwords, or full auth headers.
 
 ## Building Problem Details in handlers
 
-Prefer throwing and letting `createApp()`'s error hook build the response. For validation failures, throw `ValidationException` with `ValidationError` items — the hook answers **422** with `errors[]`:
+Prefer throwing and letting `createApp()`'s error hook build the response. For validation failures, throw `ValidationException` with `ValidationError` items — the hook returns **422** with `errors[]`:
 
 ```typescript
 import { ValidationError, ValidationException } from '@hideyukimori/nene2-framework';
@@ -158,11 +158,11 @@ app.post('/orders/:id/cancel', async (c) => {
 
 For a missing row, throw `ResourceNotFoundError(label, id)` instead: `createApp()` maps it to the standard 404 by default.
 
-`createApp()` installs `resolveHttpError()` as `app.onError` and `problemDetailsFromContext()` as `app.notFound`, so uncaught errors and unknown routes already answer with Problem Details.
+`createApp()` installs `resolveHttpError()` as `app.onError` and `problemDetailsFromContext()` as `app.notFound`, so uncaught errors and unknown routes already produce Problem Details responses.
 
 ## Testing
 
-Every error path test should assert:
+Every error-path test should assert:
 
 - HTTP status
 - `Content-Type` includes `application/problem+json`

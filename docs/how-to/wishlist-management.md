@@ -4,18 +4,18 @@ category: product
 
 # Wishlist Management
 
-Priority-annotated wishlist with idempotent item add and existence-privacy. Similar to [Content Collection](content-collection.md) but without position ordering.
+A wishlist with item priorities, idempotent item adds, and existence privacy. Similar to [Content Collection](content-collection.md) but without position ordering.
 
 ## Endpoints
 
-| Method   | Path                              | Auth                             |
-| -------- | --------------------------------- | -------------------------------- |
-| `POST`   | `/wishlists`                      | Required                         |
-| `GET`    | `/wishlists/:id`                  | Optional (public visible to all) |
-| `PUT`    | `/wishlists/:id`                  | Owner only                       |
-| `DELETE` | `/wishlists/:id`                  | Owner only                       |
-| `POST`   | `/wishlists/:id/items`            | Owner only                       |
-| `DELETE` | `/wishlists/:id/items/:productId` | Owner only                       |
+| Method   | Path                              | Auth                                           |
+| -------- | --------------------------------- | ---------------------------------------------- |
+| `POST`   | `/wishlists`                      | Required                                       |
+| `GET`    | `/wishlists/:id`                  | Optional (public wishlists are visible to all) |
+| `PUT`    | `/wishlists/:id`                  | Owner only                                     |
+| `DELETE` | `/wishlists/:id`                  | Owner only                                     |
+| `POST`   | `/wishlists/:id/items`            | Owner only                                     |
+| `DELETE` | `/wishlists/:id/items/:productId` | Owner only                                     |
 
 ## Schema
 
@@ -45,7 +45,7 @@ No `position` column — this is the key difference from Content Collection.
 
 ## Existence-privacy pattern
 
-Identical to Content Collection: GET returns 404 when the wishlist is not public and the caller is not the owner. Mutations return 403.
+Identical to Content Collection: GET returns 404 when the wishlist is not public and the caller is not the owner. Mutations by anyone other than the owner return 403.
 
 `GET /wishlists/:id` has optional auth, and the bearer middleware that `createApp()` installs has no optional mode: every path under `bearerIncludePaths` requires a valid token for every method. So leave `/wishlists` out of `bearerIncludePaths` and read the caller in the handler with the same `TokenVerifier` you pass to `createApp({ tokenVerifier })`:
 
@@ -104,11 +104,11 @@ async addItem(wishlistId: number, productId: number, priority: string, note: str
 }
 ```
 
-Two concurrent adds of the same product can both miss `findItem`; the second INSERT then violates `UNIQUE (wishlist_id, product_id)` and the framework answers `409 Conflict`. Catch it with `classifyDatabaseError(err) === 'unique'` and return the existing item if you want the 200 there too.
+Two concurrent adds of the same product can both miss `findItem`; the second INSERT then violates `UNIQUE (wishlist_id, product_id)` and the framework responds with `409 Conflict`. Catch it with `classifyDatabaseError(err) === 'unique'` and return the existing item if you want to return 200 in that case too.
 
 ## Priority fallback validation
 
-Accept only `'high'`, `'medium'`, `'low'`. Either reject unknown values or silently fall back to a default:
+Accept only `'high'`, `'medium'` or `'low'`. Either reject unknown values or silently fall back to a default:
 
 ```ts
 import { ValidationError, ValidationException } from '@hideyukimori/nene2-framework';

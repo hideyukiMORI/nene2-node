@@ -37,10 +37,10 @@ function parseCursorQuery(
 
 ## Query parameters
 
-| Param       | Meaning                                   | Invalid input                             |
-| ----------- | ----------------------------------------- | ----------------------------------------- |
-| `?cursor=N` | Return items with `id < N` (last seen ID) | Silently returns `undefined` → first page |
-| `?limit=N`  | Page size, 1–100 (default 10)             | Throws `ValidationException` → 422        |
+| Param       | Meaning                                                   | Invalid input                             |
+| ----------- | --------------------------------------------------------- | ----------------------------------------- |
+| `?cursor=N` | Return items with `id < N`, where `N` is the last-seen ID | Silently returns `undefined` → first page |
+| `?limit=N`  | Page size, 1–100 (default 10)                             | Throws `ValidationException` → 422        |
 
 The `cursor` failure mode is intentionally lenient: absent, empty, zero, negative, non-numeric, and float values all silently produce `undefined` (only plain digit strings are accepted). This allows clients to safely omit the cursor on the first request.
 

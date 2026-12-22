@@ -46,7 +46,7 @@ CREATE TABLE products (
 
 ## LIKE special-character escaping
 
-`%` and `_` are LIKE wildcards. User input must be escaped before embedding in a pattern — otherwise `%_` matches every row. The framework's `escapeLikePattern(value, escapeChar)` prefixes `%`, `_` and the escape character itself:
+`%` and `_` are LIKE wildcards. User input must be escaped before it is embedded in a pattern — otherwise `%_` matches every row. The framework's `escapeLikePattern(value, escapeChar)` prefixes `%`, `_` and the escape character itself:
 
 ```ts
 import { escapeLikePattern } from '@hideyukimori/nene2-framework';
@@ -58,7 +58,7 @@ const prefixPattern = `${escaped}%`;
 // SQL: ... WHERE LOWER(name) LIKE ? ESCAPE '!'
 ```
 
-Use `!` as the escape character (the default is `\`) to avoid double-escaping with backslash, which MySQL also treats as an escape inside string literals. The character you pass to `escapeLikePattern` must match the `ESCAPE` clause.
+Use `!` as the escape character (the default is `\`) to avoid having to double-escape the backslash, which MySQL also treats as an escape character inside string literals. The character you pass to `escapeLikePattern` must match the `ESCAPE` clause.
 
 ## Multi-field search with relevance scoring
 
@@ -221,7 +221,7 @@ const rows = await executor.fetchAll(
 
 FTS5 query operators: `AND`, `OR`, `NOT`, `"phrase"`, `word*` (prefix), `column:term`.
 
-**Invalid FTS5 query handling:** unclosed quotes and stray operators make SQLite throw (`unterminated string`, `fts5: syntax error near …`). Uncaught, that becomes a 500, so catch it and return 400:
+**Invalid FTS5 query handling:** unclosed quotes and stray operators make SQLite throw (`unterminated string`, `fts5: syntax error near …`). If the error is not caught, it becomes a 500, so catch it and return 400:
 
 ```ts
 try {
@@ -238,7 +238,7 @@ try {
 }
 ```
 
-If you do not want to expose FTS5 operators at all, quote each search word instead (`"word1" "word2"`, doubling any `"` inside a word) so the input can never be a syntax error.
+If you do not want to expose FTS5 operators at all, quote each search word instead (`"word1" "word2"`, doubling any `"` inside a word) so the input can never cause a syntax error.
 
 ## LIKE vs FTS5 comparison
 

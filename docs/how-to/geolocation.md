@@ -4,7 +4,7 @@ category: database
 
 # Geolocation (Haversine + Bounding Box)
 
-Store lat/lng points and search by proximity using a two-pass approach: bounding-box SQL pre-filter, then exact Haversine distance in the application layer.
+Store lat/lng points and search by proximity using a two-pass approach: a bounding-box SQL pre-filter, then an exact Haversine distance calculation in the application layer.
 
 ## Schema
 
@@ -142,7 +142,7 @@ function validateNearbyParams(params: URLSearchParams) {
 
 A missing or empty `lat`/`lng` must be rejected explicitly: `Number(null)` is `0`, so a naive `Number(params.get('lat'))` silently searches around (0, 0).
 
-Clamp `radius` to `[0, 20000]` rather than rejecting — a too-large radius is not invalid, just expensive.
+Clamp `radius` to `[0, 20000]` rather than rejecting out-of-range values — an overly large radius is not invalid, just expensive.
 
 ## Security checklist
 

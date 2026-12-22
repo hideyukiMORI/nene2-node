@@ -103,7 +103,7 @@ if (consumed !== 1) {
 }
 ```
 
-`execute()` returns the number of affected rows, which is what makes this check work. `ValidationException` is answered with `422` by the framework. If you want `400` instead, throw your own `DomainError` subclass and register it with `createSimpleDomainHandler` in `createApp({ domainHandlers })` (see [Errors](../reference/errors.md)); an unregistered error class becomes a `500`.
+`execute()` returns the number of affected rows, which is what makes this check work. The framework maps `ValidationException` to `422`. If you want `400` instead, throw your own `DomainError` subclass and register it with `createSimpleDomainHandler` in `createApp({ domainHandlers })` (see [Errors](../reference/errors.md)); an unregistered error class becomes a `500`.
 
 ## Authorization code replay prevention
 
@@ -131,7 +131,7 @@ try {
 
 ## ID token verification
 
-`createJoseJwtVerifier` checks the signature against the provider's JWKS and validates `iss` and `aud`. Build the verifier once at startup. It throws `TokenVerificationException` for an invalid token; the framework does not map that exception to a status when you call `verify()` yourself, so catch it, or it becomes a `500`.
+`createJoseJwtVerifier` checks the signature against the provider's JWKS and validates `iss` and `aud`. Build the verifier once at startup. It throws `TokenVerificationException` for an invalid token; the framework does not map that exception to a status when you call `verify()` yourself, so catch it; otherwise it becomes a `500`.
 
 ```ts
 import { ValidationException, createJoseJwtVerifier } from '@hideyukimori/nene2-framework';
@@ -180,7 +180,7 @@ const userId =
       );
 ```
 
-Two concurrent first logins for the same account can both miss the SELECT; the second INSERT then violates `UNIQUE (provider, subject)` and the framework answers `409 Conflict`.
+Two concurrent first logins for the same account can both miss the SELECT; the second INSERT then violates `UNIQUE (provider, subject)` and the framework responds with `409 Conflict`.
 
 ## Session token
 
@@ -198,14 +198,14 @@ return c.json({ token });
 
 ## Security checklist
 
-| Check                      | Pattern                                                            |
-| -------------------------- | ------------------------------------------------------------------ |
-| CSRF                       | state parameter: generate → store → verify → consume               |
-| Code replay                | `UNIQUE code` in `used_oauth_codes`                                |
-| State replay               | `used_at IS NULL` check + mark on use                              |
-| State expiry               | TTL 10 min; check before consuming                                 |
-| Provider user ID injection | Never trust `user_id` from callback body; only from ID token `sub` |
-| Session revocation         | `revoked_at IS NULL` check on every authenticated request          |
+| Check                      | Pattern                                                                                |
+| -------------------------- | -------------------------------------------------------------------------------------- |
+| CSRF                       | state parameter: generate → store → verify → consume                                   |
+| Code replay                | `UNIQUE code` in `used_oauth_codes`                                                    |
+| State replay               | `used_at IS NULL` check + mark on use                                                  |
+| State expiry               | TTL 10 min; checked in the same UPDATE that consumes the state                         |
+| Provider user ID injection | Never trust `user_id` from the callback body; use only the `sub` claim of the ID token |
+| Session revocation         | `revoked_at IS NULL` check on every authenticated request                              |
 
 ## Framework features used
 

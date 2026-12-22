@@ -1,6 +1,6 @@
 # Webhook signature verification
 
-Inbound webhooks should verify HMAC before parsing JSON.
+Verify the HMAC signature of an inbound webhook before parsing its JSON body.
 
 ```ts
 import {
@@ -25,9 +25,9 @@ app.post('/webhooks/payments', async (c) => {
 });
 ```
 
-Clients send header **`X-Webhook-Signature-256: sha256=<hex>`** (a bare hex value is accepted too) where the hex value is `computeWebhookSignature(rawBody, secret)` — HMAC-SHA256 of the raw body. Rename the headers with `headerName` / `timestampHeaderName` to match your provider.
+Clients send the header **`X-Webhook-Signature-256: sha256=<hex>`** (a bare hex value is accepted too), where the hex value is `computeWebhookSignature(rawBody, secret)` — HMAC-SHA256 of the raw body. Rename the headers with `headerName` / `timestampHeaderName` to match your provider.
 
-With **`X-Webhook-Timestamp`** (Unix seconds), the signed payload is `${timestamp}.${body}` (`computeWebhookSignature(rawBody, secret, timestamp)`) and requests whose timestamp is more than `maxTimestampSkewSeconds` (default **300**; `0` disables the check) in the past or future are rejected. This replay protection applies only when the sender includes the timestamp: a request without the timestamp header is verified against the body alone and has no age limit.
+With **`X-Webhook-Timestamp`** (Unix seconds), the signed payload is `${timestamp}.${body}` (`computeWebhookSignature(rawBody, secret, timestamp)`). Requests whose timestamp is more than `maxTimestampSkewSeconds` (default **300**; `0` disables the check) in the past or future are rejected. This replay protection applies only when the sender includes the timestamp: a request without the timestamp header is verified against the body alone and has no age limit.
 
 `protectedPaths` (default `['/webhooks']`) matches each path itself and everything below it. Invalid or missing signatures, and timestamps outside the window, return **401** Problem Details.
 

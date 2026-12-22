@@ -91,7 +91,7 @@ async getSubtree(id: number): Promise<Category[]> {
 }
 ```
 
-`LIKE '/1/3/%'` matches all descendants of node 3 in one query — no recursive CTE needed.
+`LIKE '/1/3/%'` matches node 3 and all of its descendants in one query — no recursive CTE needed.
 
 ## Delete with subtree
 
@@ -111,7 +111,7 @@ async delete(id: number): Promise<void> {
 
 ## Move subtree (re-parent)
 
-A move rewrites the path and depth of every descendant. Reject a missing parent and a move into the node's own subtree (which would create a cycle), and run the whole move in one transaction:
+A move rewrites the path and depth of the node and all of its descendants. Reject a missing parent and a move into the node's own subtree (which would create a cycle), and run the whole move in one transaction:
 
 ```ts
 async move(id: number, newParentId: number | null): Promise<void> {

@@ -45,7 +45,7 @@ function generateSlug(title: string): string {
 
 ## Collision resolution
 
-If the slug already exists, append `-2`, `-3`, … until a free slot is found. Pass the article's own id when renaming, so an article does not collide with its own current slug:
+If the slug already exists, append `-2`, `-3`, … until a free slot is found. Pass the article's own id when renaming, so that the article does not collide with its own current slug:
 
 ```ts
 async generateUniqueSlug(baseSlug: string, excludeId?: number): Promise<string> {
@@ -59,7 +59,7 @@ async generateUniqueSlug(baseSlug: string, excludeId?: number): Promise<string> 
 }
 ```
 
-The check and the later INSERT/UPDATE are separate statements, so two concurrent requests can pick the same free slug. The `UNIQUE` constraint on `articles.slug` stops the second one, and the framework answers `409 Conflict`; the client can retry.
+The check and the later INSERT/UPDATE are separate statements, so two concurrent requests can pick the same free slug. The `UNIQUE` constraint on `articles.slug` stops the second one, and the framework responds with `409 Conflict`; the client can retry.
 
 ## Update slug + record history
 

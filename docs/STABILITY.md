@@ -10,10 +10,10 @@ cannot land without being assigned a tier here.
 
 ## Tiers
 
-| Tier             | Meaning                                                                                                                           |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| **Stable**       | Long-standing core. Changing the signature/behaviour is **breaking** — only in a minor (0.x) release, announced in the changelog. |
-| **Experimental** | Added recently. May change in a patch release while the shape settles.                                                            |
+| Tier             | Meaning                                                                                                                                      |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Stable**       | Long-standing core. Changing the signature/behaviour is **breaking** — allowed only in a minor (0.x) release and announced in the changelog. |
+| **Experimental** | Added recently. May change in a patch release while the shape settles.                                                                       |
 
 > **0.x caveat:** under `0.x`, _any_ change requiring downstream edits is breaking
 > (SemVer 0.x). "Stable" here means "treated as frozen; don't churn it"; planned
@@ -36,10 +36,10 @@ Experimental:
 
 - `RedisLockStorage`
 
-The distributed-lock **cluster** (`createLockManager`, `InMemoryLockStorage`,
+The distributed-lock **API group** (`createLockManager`, `InMemoryLockStorage`,
 `LockManager`/`LockManagerOptions`/`LockStorage`/`LockRecord`/`ReleaseResult`/`RenewResult`)
 was promoted to **Stable**: implementing `RedisLockStorage` validated the
-`LockStorage` contract on a second backend and drove it to an **atomic
+`LockStorage` contract on a second backend and led it to adopt an **atomic
 `putIfAbsent`** acquire (safe cross-instance mutual exclusion). `RedisLockStorage`
 itself is the newly added adapter and stays Experimental for one release cycle.
 
@@ -63,9 +63,9 @@ The default `scope` resolver of `idempotencyMiddleware` (added after 0.3.1,
 
 - **0.2.0:** ETag/conditional-request helpers, `parseSortQuery`, `applyMergePatch`,
   the circuit breaker, `createValidationCollector`, the Unicode text validators,
-  the SSRF guard, tenant-isolation (`assertTenantScope` + `ResourceNotFoundError`),
+  the SSRF guard, the tenant-isolation helpers (`assertTenantScope` + `ResourceNotFoundError`),
   `escapeLikePattern`.
-- **post-0.2.0:** the distributed-lock cluster (interface hardened to atomic
+- **post-0.2.0:** the distributed-lock API group (interface hardened to atomic
   acquire; validated by `RedisLockStorage`).
 
 ## Promotion

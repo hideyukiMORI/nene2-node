@@ -117,8 +117,8 @@ with `createApp()`, that becomes a `400` Problem Details response of type `inval
 raw request, `c.req.raw`. The body can be read only once, so do not call it after `c.req.json()` or
 `c.req.text()` on the same request.
 
-Use it instead of `c.req.json()`: on malformed JSON Hono throws a `SyntaxError`, which the error
-boundary answers with `500`.
+Use it instead of `c.req.json()`: on malformed JSON, Hono throws a `SyntaxError`, which the error
+boundary turns into a `500`.
 
 ```ts
 import { createApp, parseJsonObjectBody } from '@hideyukimori/nene2-framework';
@@ -222,7 +222,7 @@ function parseCursorQuery(
 ```
 
 - `cursor`: a positive integer (digits only, at most 18 characters). Any other value — including
-  `0`, negative or non-numeric — is ignored and gives `undefined` (first page). It never throws.
+  `0` and negative or non-numeric values — is ignored and yields `undefined` (first page). An invalid cursor never causes an error.
 - `limit`: default `defaultLimit` (`10`), allowed `1`…`maxLimit` (`100`). Throws
   `ValidationException` with `invalid_type` for a non-digit value or `out_of_range` outside the range.
 
@@ -312,7 +312,7 @@ current, or `null` when you should send the full response.
   (`W/`) and strong forms compare equal; the header may list several tags.
 - Otherwise, when both `If-Modified-Since` and `lastModified` are present, `304` is returned if
   `If-Modified-Since >= lastModified` by **string** comparison. Use ISO 8601 UTC values
-  (`2026-05-21T12:00:00Z`) so the comparison is correct; the HTTP date format does not sort as text.
+  (`2026-05-21T12:00:00Z`) so the comparison is correct; dates in HTTP format do not sort chronologically as text.
 
 ### `PreconditionOptions`
 

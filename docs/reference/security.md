@@ -15,7 +15,7 @@ interface TokenVerifier {
 }
 ```
 
-Verifies a token and resolves with its claims. To reject a token, reject with
+Verifies a token and resolves with its claims. To refuse a token, reject the promise with
 [`TokenVerificationException`](#tokenverificationexception); `bearerTokenMiddleware` turns that into
 `401`. Any other rejection is passed on as an error (normally a `500`).
 
@@ -40,7 +40,7 @@ class LocalBearerTokenVerifier implements TokenVerifier {
 ```
 
 HS256 JWT verifier and issuer for local development and tests. Do not use it in production; use
-[`createJoseJwtVerifier()`](#createjosejwtverifier).
+[`createJoseJwtVerifier()`](#createjosejwtverifier) instead.
 
 `verify()` rejects with `TokenVerificationException` when:
 
@@ -81,7 +81,7 @@ function createJoseJwtVerifier(options: JoseJwtVerifierOptions): Promise<TokenVe
 Returns a verifier backed by the `jose` package (`jwtVerify` with a remote or local JWKS). Any
 verification failure rejects with `TokenVerificationException`.
 
-Throws (the returned promise rejects):
+The returned promise also rejects:
 
 - when `jose` is not installed — it is an optional peer dependency (`npm install jose`);
 - when neither `jwksUri` nor `jwks` is given.
@@ -112,9 +112,9 @@ Which paths need a token:
 - Otherwise, when `excludePaths` is non-empty, every path needs a token except exact matches.
 - When both are empty, no path needs a token.
 
-Prefixes match on path-segment boundaries: `/orders` covers `/orders` and `/orders/42`, not
+Prefixes match on path-segment boundaries: `/orders` covers `/orders` and `/orders/42`, but not
 `/orders-archive`. An entry ending in `/` (`/orders/`) covers only the paths below it, and `/`
-covers every path. In 0.3.1 and earlier the match was plain `startsWith`, so `/orders` also
+covers every path. In 0.3.1 and earlier, the match was a plain `startsWith`, so `/orders` also
 covered `/orders-archive`.
 
 ### `bearerTokenMiddleware`
@@ -170,7 +170,7 @@ function webhookSignatureMiddleware(
 ): MiddlewareHandler;
 ```
 
-Applies to a path equal to an entry of `protectedPaths` or below it (`/webhooks/...`); the match is per path segment, like `includePaths` above. Other paths
+Applies to a path that equals an entry of `protectedPaths` or lies below it (`/webhooks/...`); the match is per path segment, like `includePaths` above. Other paths
 pass through.
 
 1. A missing or empty signature header → `401`.

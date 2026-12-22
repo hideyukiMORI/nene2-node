@@ -17,11 +17,11 @@ closed ──(N consecutive failures)──▶ open ──(resetTimeoutMs elapse
   half-open ──(probe fails)──▶ open
 ```
 
-| State         | Behaviour                                                          |
-| ------------- | ------------------------------------------------------------------ |
-| **closed**    | Calls pass. `failureThreshold` consecutive failures → open.        |
-| **open**      | Calls rejected immediately (`CircuitOpenError`) until the timeout. |
-| **half-open** | One probe call allowed. Success → closed; failure → open.          |
+| State         | Behaviour                                                                  |
+| ------------- | -------------------------------------------------------------------------- |
+| **closed**    | Calls pass through. `failureThreshold` consecutive failures → open.        |
+| **open**      | Calls rejected immediately (`CircuitOpenError`) until the timeout elapses. |
+| **half-open** | One probe call allowed. Success → closed; failure → open.                  |
 
 ## Usage
 
@@ -52,11 +52,11 @@ app.post('/charge', async (c) => {
 
 `execute(fn)` runs `fn` when calls are allowed, records the outcome, and drives
 the state machine. It rethrows the **original** error from `fn` on failure, and
-throws `CircuitOpenError` (carrying `openUntil`, an epoch-ms `Retry-After` hint)
+throws `CircuitOpenError` (carrying `openUntil`, an epoch-ms timestamp you can use to compute `Retry-After`)
 when the circuit is open or a half-open probe is already in flight.
 
 Manual controls (`recordSuccess`, `recordFailure`, `isCallAllowed`, `reset`,
-`state`) are available when you drive the call yourself instead of via `execute`.
+`state`) are available when you make the call yourself instead of through `execute`.
 
 ## Tuning
 
@@ -82,9 +82,9 @@ const refund = createCircuitBreaker(); // refund outage must not block charges
 ## In-memory vs shared state
 
 This breaker keeps state **in-process**. Node runs one long-lived process, so —
-unlike PHP-FPM — there is no per-worker state loss to design around. For
+unlike PHP-FPM — there is no per-worker state loss to design around. In
 multi-instance deployments, each instance trips independently. The breaker has
-no storage adapter; if trip state must be shared across nodes, build your own
+no storage adapter; if trip state must be shared across instances, build your own
 breaker on a shared store such as Redis. The single-process breaker is
 sufficient for most APIs and for protecting a process-local dependency client.
 

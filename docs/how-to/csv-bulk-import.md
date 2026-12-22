@@ -117,7 +117,7 @@ for (const row of rows) {
 }
 ```
 
-Without this, two rows with the same email in the same CSV would produce a confusing DB error on the second row.
+Without this, two rows with the same email in the same CSV would make the second row fail with a confusing "already exists" error.
 
 ## Response
 
@@ -135,7 +135,7 @@ Without this, two rows with the same email in the same CSV would produce a confu
 }
 ```
 
-HTTP status is always **200** for a partial success — the import "completed" even if some rows failed. Use 422 only if the entire request is invalid (e.g., missing `csv` field, no header row).
+The HTTP status is always **200** for a partial success — the import "completed" even if some rows failed. Use 422 only if the entire request is invalid (e.g., missing `csv` field, no header row).
 
 ## Per-row validation
 

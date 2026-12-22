@@ -1,6 +1,6 @@
 # Database constraint errors → HTTP
 
-When a repository or route handler lets a **driver error** bubble to `createApp()`'s `onError`, the framework maps known constraint violations to Problem Details:
+When a repository or route handler lets a **driver error** bubble up to `createApp()`'s `onError`, the framework maps known constraint violations to Problem Details:
 
 | Constraint  | HTTP | Problem `type` suffix | Typical drivers                                                        |
 | ----------- | ---- | --------------------- | ---------------------------------------------------------------------- |
@@ -11,7 +11,7 @@ The response `detail` is a fixed, generic sentence (`A resource with the same un
 
 ## Detection
 
-Use `classifyDatabaseError(error)` when building custom handlers or deciding inside a handler. It returns `'unique'`, `'foreign_key'`, or `undefined` — there are no other values:
+Use `classifyDatabaseError(error)` when building custom error handlers, or inside a route handler to decide how to respond. It returns `'unique'`, `'foreign_key'`, or `undefined` — there are no other values:
 
 ```typescript
 import { classifyDatabaseError } from '@hideyukimori/nene2-framework';
@@ -27,9 +27,9 @@ try {
 }
 ```
 
-Global mapping runs in `resolveHttpError()` **before** domain handlers, so a constraint error is answered as 409/422 even if you registered a handler for a wrapping class.
+Global mapping runs in `resolveHttpError()` **before** domain handlers, so a constraint error returns 409/422 even if you registered a handler for an error class that wraps it.
 
-Errors wrapped one level with `cause` (e.g. `new Error('query failed', { cause: driverErr })`) are supported. This includes `runTransaction()`, which keeps the driver error as `cause`: a unique violation inside it still answers **409**, not `transaction-aborted`.
+Errors wrapped one level with `cause` (e.g. `new Error('query failed', { cause: driverErr })`) are supported. This includes `runTransaction()`, which keeps the driver error as `cause`: a unique violation inside it still returns **409**, not `transaction-aborted`.
 
 ## SQLite
 
@@ -37,4 +37,4 @@ Errors wrapped one level with `cause` (e.g. `new Error('query failed', { cause: 
 
 ## Idempotency
 
-`idempotencyMiddleware(problems, options)` stores responses in `InMemoryIdempotencyStorage` by default (single process, lost on restart). Production apps with more than one process should pass `storage: new RedisIdempotencyStorage(client)` or `FileIdempotencyStorage`. Records are scoped to the caller (JWT `sub` by default) and `5xx` responses are not stored. Reusing a key with a different body returns **409** (`requireBodyMatch`, default `true`). See [request-deduplication.md](../how-to/request-deduplication.md).
+`idempotencyMiddleware(problems, options)` stores responses in `InMemoryIdempotencyStorage` by default (single process, lost on restart). Production apps with more than one process should pass `storage: new RedisIdempotencyStorage(client)` or a `FileIdempotencyStorage`. Records are scoped to the caller (JWT `sub` by default) and `5xx` responses are not stored. Reusing a key with a different body returns **409** (`requireBodyMatch`, default `true`). See [request-deduplication.md](../how-to/request-deduplication.md).
