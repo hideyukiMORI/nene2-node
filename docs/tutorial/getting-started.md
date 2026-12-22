@@ -174,7 +174,7 @@ The middleware order is described in [Middleware pipeline](../development/middle
 
 The full list is in [Environment variables](../development/environment-variables.md).
 
-Put them in a `.env` file:
+Put the first two in a `.env` file:
 
 ```bash
 NENE2_NODE_APP_ENV=local

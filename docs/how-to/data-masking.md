@@ -33,7 +33,7 @@ CREATE TABLE mask_audit_log (
 | `GET`  | `/customers/:id`       | Any   |
 | `GET`  | `/customers/:id/audit` | Admin |
 
-`GET /customers/:id` returns masked data by default. With `?unmask=true` and an admin JWT, returns unmasked data + records the access.
+`GET /customers/:id` returns masked data by default. With `?unmask=true` and an admin JWT, returns unmasked data and records the access.
 
 The role check reads `c.get('authClaims')`, which the bearer middleware only sets on paths listed in `createApp({ bearerIncludePaths: ['/customers'] })`. Without that entry `authClaims` is always `undefined`, so nobody is treated as admin. Listing the prefix also makes a valid token mandatory for every method under it.
 

@@ -4,7 +4,7 @@ category: product
 
 # Slug Management
 
-URL-safe slug generation from titles, automatic collision resolution with numeric suffix, and a history table for 301 redirects of old slugs.
+URL-safe slug generation from titles, automatic collision resolution with a numeric suffix, and a history table for 301 redirects of old slugs.
 
 ## Schema
 

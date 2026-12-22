@@ -83,7 +83,7 @@ PostgreSQL works the same way with `pg`'s `Pool`, `PostgresQueryExecutor.fromPoo
 | **App DB**      | Business schema + your migrator                             |
 | **Dev/demo DB** | Optional SQLite file or Compose stack with examples enabled |
 
-Using one MySQL database for both app tables and `/examples/*` is possible for local demos but couples example DDL to your migration timeline — avoid in production.
+Using one MySQL database for both app tables and `/examples/*` is possible for local demos but couples example DDL to your migration timeline — avoid this in production.
 
 ## Backend-specific notes
 
@@ -100,12 +100,12 @@ Using one MySQL database for both app tables and `/examples/*` is possible for l
 
 ## Anti-patterns
 
-| Do not                                               | Why                                                                           |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Rely on `CREATE IF NOT EXISTS` for app tables        | No version tracking; destructive changes are invisible                        |
-| Add product DDL to the example bootstrap             | Belongs in your repo, not the published package                               |
-| Skip migrations on MySQL/Postgres deploy             | Pool connects but columns may not match entity code                           |
-| Assume nene2-node copies PHP NENE2 migration tooling | PHP runtime authoring stays in [NENE2](https://github.com/hideyukiMORI/NENE2) |
+| Do not                                               | Why                                                                             |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Rely on `CREATE IF NOT EXISTS` for app tables        | No version tracking; destructive changes are invisible                          |
+| Add product DDL to the example bootstrap             | Belongs in your repo, not the published package                                 |
+| Skip migrations on MySQL/Postgres deploy             | Pool connects but columns may not match entity code                             |
+| Assume nene2-node copies PHP NENE2 migration tooling | PHP runtime development stays in [NENE2](https://github.com/hideyukiMORI/NENE2) |
 
 ## References
 

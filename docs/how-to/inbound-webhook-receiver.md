@@ -101,7 +101,7 @@ app.post('/sources/:id/receive', async (c) => {
 
 `problems` is the Problem Details factory returned by `createApp()`. Throwing `ResourceNotFoundError` gives a 404 Problem Details response through the handlers `createApp()` registers by default.
 
-Alternatively use `webhookSignatureMiddleware` from the framework for a single-source setup.
+Alternatively, use `webhookSignatureMiddleware` from the framework for a single-source setup.
 
 ## Idempotent event storage
 

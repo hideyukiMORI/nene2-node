@@ -15,7 +15,7 @@ interface TokenVerifier {
 }
 ```
 
-Verifies a token and resolves its claims. To reject a token, reject with
+Verifies a token and resolves with its claims. To reject a token, reject with
 [`TokenVerificationException`](#tokenverificationexception); `bearerTokenMiddleware` turns that into
 `401`. Any other rejection is passed on as an error (normally a `500`).
 
@@ -134,7 +134,7 @@ For a path that needs a token (`OPTIONS` requests are always let through):
 
 Every `401` is Problem Details type `unauthorized` with `WWW-Authenticate: Bearer realm="api"`.
 
-`createApp()` registers this middleware for you with `bearerIncludePaths`; use it directly only for
+`createApp()` registers this middleware for you, configured by `bearerIncludePaths`; use it directly only for
 your own Hono app or sub-router.
 
 ## Webhook signatures
@@ -265,7 +265,7 @@ Blocked ranges:
   `2001::/32` (Teredo), `100::/64`, `64:ff9b:1::/48`.
 - IPv6 that embeds an IPv4 address in a blocked IPv4 range: IPv4-mapped `::ffff:a.b.c.d`,
   IPv4-compatible `::a.b.c.d`, IPv4-translated `::ffff:0:a.b.c.d`, NAT64 `64:ff9b::/96` and
-  6to4 `2002::/16`. With a public embedded IPv4 these pass.
+  6to4 `2002::/16`. These pass when the embedded IPv4 address is public.
 
 A public host name that resolves to a private address passes this check. Use
 [`checkUrlSafetyAsync()`](#checkurlsafetyasync) with `resolve` to cover that case.
@@ -276,7 +276,7 @@ A public host name that resolves to a private address passes this check. Use
 function checkUrlSafetyAsync(url: string, options?: SafeUrlAsyncOptions): Promise<UrlSafetyResult>;
 ```
 
-Runs `checkUrlSafety()` first. When it passes, `resolve` is given, and the host is a name (not an IP
+Runs `checkUrlSafety()` first. If that check passes, `resolve` is given, and the host is a name (not an IP
 literal), it resolves the host and returns `blocked_host` if any address is private. Errors from
 `resolve` are not caught. The check happens before your fetch; the fetch itself resolves the name
 again.

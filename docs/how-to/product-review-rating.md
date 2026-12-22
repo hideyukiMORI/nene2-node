@@ -36,7 +36,7 @@ CREATE TABLE reviews (
 
 ## One review per user per product
 
-Check before inserting; re-submission after deletion is allowed (the UNIQUE row is gone).
+Check before inserting; re-submission after deletion is allowed (the row that held the UNIQUE key is gone).
 
 ```ts
 async create(productId: number, userId: string, rating: number, body: string | null) {
@@ -68,7 +68,7 @@ try {
 
 ## Integer rating validation
 
-The `rating` field must be a whole integer in `[1, 5]`. Reject floats (JSON `4.5`) and strings.
+The `rating` field must be an integer in `[1, 5]`. Reject floats (JSON `4.5`) and strings.
 
 ```ts
 function validateRating(value: unknown): number {

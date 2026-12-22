@@ -4,7 +4,7 @@ category: product
 
 # Multi-Step Workflow
 
-Sequential approval workflow where each step must be approved before advancing. Steps are ordered and tracked; the run carries a status state machine.
+Sequential approval workflow where each step must be approved before advancing. Steps are ordered and tracked; each run has a status governed by a state machine.
 
 ## Schema
 
@@ -89,7 +89,7 @@ Two concurrent `addStep` calls can compute the same `nextOrder`; the second INSE
 
 ## Errors
 
-A missing run uses the framework's `ResourceNotFoundError` (404, registered by default). "Run already finished" is an app error, so it needs its own handler in `createApp({ domainHandlers })`; without one it becomes a 500. See [Errors](../reference/errors.md).
+A missing run is reported with the framework's `ResourceNotFoundError` (404, registered by default). "Run already finished" is an app error, so it needs its own handler in `createApp({ domainHandlers })`; without one it becomes a 500. See [Errors](../reference/errors.md).
 
 ```ts
 import {

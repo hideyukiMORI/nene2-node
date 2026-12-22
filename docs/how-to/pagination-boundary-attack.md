@@ -119,7 +119,7 @@ The `ValidationException` always uses `"limit"` or `"offset"` as the field name:
 
 `parseCursorQuery` uses the same `isDigitString` guard for `limit` (strict: throws on
 invalid) and applies it to `cursor` with a silent fallback — an invalid cursor degrades
-to the first page rather than 422. A cursor of `0` is also treated as "first page".
+to the first page rather than returning a 422. A cursor of `0` is also treated as "first page".
 
 ```ts
 import { parseCursorQuery } from '@hideyukimori/nene2-framework';

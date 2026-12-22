@@ -34,7 +34,7 @@ Throws an `Error` when created with `*` in `allowedOrigins` or a `maxAgeSeconds`
   `204` and `Vary: Origin`. The `Access-Control-Allow-*` and `Access-Control-Max-Age` headers are
   added only when the origin is allowed. Later middleware and routes do not run.
 - Other requests run normally; afterwards `Vary: Origin` is set, and for an allowed origin the
-  `Access-Control-Allow-Origin`, `-Methods`, `-Headers` (and `-Credentials` when enabled) headers.
+  `Access-Control-Allow-Origin`, `-Methods`, `-Headers` (and `-Credentials` when enabled) headers are added.
 
 ## Request logging
 
@@ -92,7 +92,7 @@ function throttleMiddleware(
 ): MiddlewareHandler;
 ```
 
-Counts each request against the key from `keyExtractor` with a fixed window.
+Counts each request against the key from `keyExtractor` using a fixed window.
 
 - Over the limit: `429` Problem Details type `too-many-requests`, with `Retry-After` (seconds) and
   `X-RateLimit-Limit`, `X-RateLimit-Remaining: 0`, `X-RateLimit-Reset`.
@@ -156,7 +156,7 @@ interface RateLimitStorage {
 }
 ```
 
-`hit()` records one request and returns the count in the current window and the window end as Unix
+`hit()` records one request and returns the count in the current window along with the time the window ends in Unix
 seconds. It may return a value or a promise.
 
 ### `InMemoryRateLimitStorage`
@@ -221,7 +221,7 @@ because connecting is async; use `createThrottleStorageFromEnvAsync()` or constr
 function createThrottleStorageFromEnv(env?: NodeJS.ProcessEnv): RateLimitStorage;
 ```
 
-Reads `NENE2_NODE_THROTTLE_STORAGE` (default `process.env`). `file` gives file storage in
+Reads `NENE2_NODE_THROTTLE_STORAGE` from `env` (default `process.env`). `file` gives file storage in
 `NENE2_NODE_THROTTLE_STORAGE_DIR` (or the default directory). Any other value, **including `redis`**,
 gives in-memory storage.
 
@@ -231,7 +231,7 @@ gives in-memory storage.
 function createThrottleStorageFromEnvAsync(env?: NodeJS.ProcessEnv): Promise<RateLimitStorage>;
 ```
 
-Like `createThrottleStorageFromEnv()`, but `redis` connects to `NENE2_NODE_REDIS_URL` with
+Like `createThrottleStorageFromEnv()`, but the value `redis` connects to `NENE2_NODE_REDIS_URL` with
 [`createRedisKeyValueClientFromUrl()`](#createrediskeyvalueclientfromurl) and returns
 `RedisRateLimitStorage`. Rejects when `NENE2_NODE_REDIS_URL` is missing, when the `redis` package is
 not installed, or when the connection fails.

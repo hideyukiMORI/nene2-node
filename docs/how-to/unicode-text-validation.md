@@ -10,7 +10,7 @@ composes with the validation collector.
 
 ## The JavaScript pitfall
 
-`string.length` counts **UTF-16 code units**, so an astral emoji is 2:
+`string.length` counts **UTF-16 code units**, so an emoji outside the Basic Multilingual Plane has length 2:
 
 ```ts
 '🎉'.length; // 2  ❌ — would reject a 50-emoji name under a 50-char limit
@@ -53,8 +53,8 @@ app.post('/profiles', async (c) => {
 | not a string (including a missing field) | `invalid_type` |
 | contains `U+0000`                        | `null_byte`    |
 | empty and `min >= 1`                     | `required`     |
-| fewer than `min` points                  | `too_short`    |
-| more than `max` points                   | `too_long`     |
+| fewer than `min` code points             | `too_short`    |
+| more than `max` code points              | `too_long`     |
 
 ## Accepted input (no normalisation)
 

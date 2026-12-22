@@ -38,7 +38,7 @@ Design notes:
 
 ## Add accumulates quantity
 
-POST `/cart/items` with an already-present `product_id` adds to the existing quantity (200), not a new row (201).
+POST `/cart/items` with an already-present `product_id` adds to the existing quantity (200) instead of creating a new row (201).
 
 Do the accumulation in SQL (`quantity = quantity + ?`) rather than reading the row and writing back `existing + quantity`: two concurrent adds that read the same quantity would otherwise lose one of the increments.
 

@@ -67,7 +67,7 @@ app.get('/articles', async (c) => {
 `parseSortQuery` throws `ValidationException` (→ 422) when `sort` or `order` is
 present but not in the allowlist (both checks are case-sensitive, so `order=DESC`
 is rejected too). A `defaultColumn` that is not in `columns` is a programming
-error and throws a plain `Error`. `createApp`'s error handler renders it as a
+error and throws a plain `Error`. `createApp`'s error handler renders the `ValidationException` as a
 `validation-failed` Problem Details response automatically.
 
 ## Why allowlist, not regex
@@ -76,7 +76,7 @@ error and throws a plain `Error`. `createApp`'s error handler renders it as a
 columns.includes(sort); // ✅ O(n), case-sensitive, no backtracking
 ```
 
-- **`Array.includes` is O(n)** exact string comparison — no pattern matching, so
+- **`Array.includes` is an O(n)** exact string comparison — no pattern matching, so
   no ReDoS risk however long the attacker's payload is.
 - A character-class regex like `/^[a-z_]+$/` admits any identifier-shaped value,
   including columns you never meant to expose such as `password`; more elaborate

@@ -6,7 +6,7 @@ category: api-design
 
 A `PATCH` endpoint should apply only the fields the client sent (RFC 7396 JSON
 Merge Patch), reject immutable fields, and — for safe concurrent edits — check
-an ETag. `applyMergePatch` handles the merge and field-guard; pair it with the
+an ETag. `applyMergePatch` handles the merge and the field guards; pair it with the
 existing ETag and ownership helpers.
 
 ## Usage
@@ -92,7 +92,7 @@ non-object patch body is itself a `422`.
 | Anti-pattern                            | Risk                                                |
 | --------------------------------------- | --------------------------------------------------- |
 | Replace the whole row on PATCH          | Unspecified fields silently wiped                   |
-| Treat missing key == `null`             | Absent means "leave alone"; null means reset/delete |
-| Allow `id`/`owner_id`/`version` through | Privilege/ownership escalation, lost-update         |
+| Treat a missing key as `null`           | Absent means "leave alone"; null means reset/delete |
+| Allow `id`/`owner_id`/`version` through | Privilege/ownership escalation, lost updates        |
 | 403 for another user's resource         | Leaks existence — use 404                           |
 | Mutate the loaded entity in place       | Hard-to-trace state bugs; patch returns a copy      |

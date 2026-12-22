@@ -45,7 +45,7 @@ No `position` column — this is the key difference from Content Collection.
 
 ## Existence-privacy pattern
 
-Identical to Content Collection: GET returns 404 for non-public, non-owner. Mutations return 403.
+Identical to Content Collection: GET returns 404 when the wishlist is not public and the caller is not the owner. Mutations return 403.
 
 `GET /wishlists/:id` has optional auth, and the bearer middleware that `createApp()` installs has no optional mode: every path under `bearerIncludePaths` requires a valid token for every method. So leave `/wishlists` out of `bearerIncludePaths` and read the caller in the handler with the same `TokenVerifier` you pass to `createApp({ tokenVerifier })`:
 
@@ -108,7 +108,7 @@ Two concurrent adds of the same product can both miss `findItem`; the second INS
 
 ## Priority fallback validation
 
-Accept only `'high'`, `'medium'`, `'low'`. Reject or default silently:
+Accept only `'high'`, `'medium'`, `'low'`. Either reject unknown values or silently fall back to a default:
 
 ```ts
 import { ValidationError, ValidationException } from '@hideyukimori/nene2-framework';

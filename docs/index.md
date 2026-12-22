@@ -35,12 +35,12 @@ features:
 
 ## Which package do I need?
 
-| You want to…                                      | Use                                               |
-| ------------------------------------------------- | ------------------------------------------------- |
-| **build and run** an API server on Node.js        | `@hideyukimori/nene2-framework` (this manual)     |
-| **call** an existing NENE2-compatible API         | [nene2-js](https://ayane.co.jp/en/docs/nene2-js/) |
-| build the API in PHP                              | [NENE2](https://ayane.co.jp/en/docs/nene2/)       |
-| expose an API's OpenAPI operations as an MCP tool | [nene-mcp](https://ayane.co.jp/en/docs/nene-mcp/) |
+| You want to…                                    | Use                                               |
+| ----------------------------------------------- | ------------------------------------------------- |
+| **build and run** an API server on Node.js      | `@hideyukimori/nene2-framework` (this manual)     |
+| **call** an existing NENE2-compatible API       | [nene2-js](https://ayane.co.jp/en/docs/nene2-js/) |
+| build the API in PHP                            | [NENE2](https://ayane.co.jp/en/docs/nene2/)       |
+| expose an API's OpenAPI operations as MCP tools | [nene-mcp](https://ayane.co.jp/en/docs/nene-mcp/) |
 
 ## Install
 

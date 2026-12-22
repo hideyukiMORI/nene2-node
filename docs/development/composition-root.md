@@ -41,11 +41,11 @@ const response = await app.request('/health');
 // response.status === 200
 ```
 
-`loadAppSettings(env)` reads only the object you pass, so tests are not affected by the machine's environment. A few variables are read from `process.env` directly whatever `settings` you pass (pool sizes); see [environment-variables.md](environment-variables.md).
+`loadAppSettings(env)` reads only the object you pass, so tests are not affected by the machine's environment. A few variables (the pool sizes) are read directly from `process.env`, whatever `settings` you pass; see [environment-variables.md](environment-variables.md).
 
 ## Health checks
 
-Pass `healthChecks: [myCheck, ...]` — merged with the auto-registered `database` check when `NENE2_NODE_DATABASE_URL` is set. `/health` returns **503** with `status: "degraded"` when any check reports `error` (or throws).
+Pass `healthChecks: [myCheck, ...]` — they are merged with the auto-registered `database` check when `NENE2_NODE_DATABASE_URL` is set. `/health` returns **503** with `status: "degraded"` when any check reports `error` (or throws).
 
 ## Returns
 

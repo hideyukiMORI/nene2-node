@@ -86,7 +86,7 @@ interface ValidationCollector {
 ```
 
 - `add()` records an error. The stored field is `prefix.field` inside a scope. It throws like the
-  `ValidationError` constructor for empty arguments or a code with a space.
+  `ValidationError` constructor does, for empty arguments or a code with a space.
 - `scope(prefix)` returns a child collector that writes to the same list with `prefix.` in front of
   each field. Scopes nest.
 - `errors` and `hasErrors` cover every scope.

@@ -71,7 +71,7 @@ Treat these URIs as part of your API contract: once clients depend on a `type`, 
 
 ## Validation failures
 
-Status **422** (or status defined in OpenAPI for the operation). Type `validation-failed`.
+Status **422** (or the status defined in OpenAPI for the operation). Type `validation-failed`.
 
 ```json
 {

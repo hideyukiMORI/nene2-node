@@ -158,7 +158,7 @@ await runTransaction(transactionManager, async (conn) => {
 
 ## Preventing user_id injection
 
-Never accept `user_id` from the request body. Always read from JWT:
+Never accept `user_id` from the request body. Always read it from the JWT:
 
 ```ts
 const userId = authSubFromContext(c.get('authClaims')); // from JWT sub — cannot be spoofed

@@ -102,7 +102,7 @@ await repo.update(fileId, { ...body, visibility: effectiveVisibility, updatedAt:
 
 ## Accessible file list
 
-The `GET /files` response includes files the caller owns **plus** files shared with them (public files are not auto-included in list — they require knowing the ID):
+The `GET /files` response includes files the caller owns **plus** files shared with them (public files are not auto-included in the list — they require knowing the ID):
 
 ```ts
 const rows = await executor.fetchAll(

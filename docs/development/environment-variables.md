@@ -28,16 +28,16 @@ Boolean variables are true only for `1` or `true` (any case); any other non-empt
 
 ## HTTP / middleware (`loadAppSettings`)
 
-| Variable                                   | Default             | Purpose                                                                                                                                             |
-| ------------------------------------------ | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NENE2_NODE_REQUEST_MAX_BODY_BYTES`        | `1048576` (1 MiB)   | Answer **413** when the body exceeds it: a `Content-Length` above it, or a chunked body counted as it is read (0.3.1 checked `Content-Length` only) |
-| `NENE2_NODE_CORS_ORIGINS`                  | empty (no CORS)     | Comma-separated allowed origins. `*` is rejected: `createApp()` throws at startup                                                                   |
-| `NENE2_NODE_CORS_ALLOW_CREDENTIALS`        | `false`             | Send `Access-Control-Allow-Credentials: true` to allowed origins                                                                                    |
-| `NENE2_NODE_THROTTLE_LIMIT`                | unset (disabled)    | Max requests per window per client; unset, `0` or invalid disables throttling. Store is in-memory (see below)                                       |
-| `NENE2_NODE_THROTTLE_WINDOW_SECONDS`       | `60`                | Throttle window                                                                                                                                     |
-| `NENE2_NODE_THROTTLE_EXCLUDE_PATHS`        | `/health`           | Comma-separated **exact** paths that skip throttling. Setting it replaces the default, so list `/health` again if you want it skipped               |
-| `NENE2_NODE_REQUEST_LOGGING`               | on except in `test` | JSON request log line per request                                                                                                                   |
-| `NENE2_NODE_REQUEST_LOGGING_EXCLUDE_PATHS` | `/health`           | Comma-separated **exact** paths not logged. Setting it replaces the default                                                                         |
+| Variable                                   | Default             | Purpose                                                                                                                                                     |
+| ------------------------------------------ | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NENE2_NODE_REQUEST_MAX_BODY_BYTES`        | `1048576` (1 MiB)   | Answer **413** when the body exceeds this limit: a `Content-Length` above it, or a chunked body counted as it is read (0.3.1 checked `Content-Length` only) |
+| `NENE2_NODE_CORS_ORIGINS`                  | empty (no CORS)     | Comma-separated allowed origins. `*` is rejected: `createApp()` throws at startup                                                                           |
+| `NENE2_NODE_CORS_ALLOW_CREDENTIALS`        | `false`             | Send `Access-Control-Allow-Credentials: true` to allowed origins                                                                                            |
+| `NENE2_NODE_THROTTLE_LIMIT`                | unset (disabled)    | Max requests per window per client; unset, `0` or invalid disables throttling. Store is in-memory (see below)                                               |
+| `NENE2_NODE_THROTTLE_WINDOW_SECONDS`       | `60`                | Throttle window                                                                                                                                             |
+| `NENE2_NODE_THROTTLE_EXCLUDE_PATHS`        | `/health`           | Comma-separated **exact** paths that skip throttling. Setting it replaces the default, so list `/health` again if you want it skipped                       |
+| `NENE2_NODE_REQUEST_LOGGING`               | on except in `test` | JSON request log line per request                                                                                                                           |
+| `NENE2_NODE_REQUEST_LOGGING_EXCLUDE_PATHS` | `/health`           | Comma-separated **exact** paths not logged. Setting it replaces the default                                                                                 |
 
 ## Database
 

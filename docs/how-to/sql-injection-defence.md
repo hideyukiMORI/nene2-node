@@ -20,7 +20,7 @@ await exec.fetchOne(`SELECT * FROM products WHERE id = ${id}`);
 await exec.fetchOne('SELECT * FROM products WHERE id = ?', [id]);
 ```
 
-`id = "1; DROP TABLE products; --"` is stored as a single literal binding; the
+`id = "1; DROP TABLE products; --"` is bound as a single literal value; the
 table is untouched and the row simply does not match.
 
 ## 2. LIKE wildcard injection → escape `%` / `_`
