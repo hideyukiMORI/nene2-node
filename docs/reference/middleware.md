@@ -7,8 +7,7 @@ interfaces and the in-memory, file and Redis adapters. Authentication middleware
 `createApp()` already registers CORS, request logging and throttling from settings (see
 [Application](app.md#createapp)). Use the functions here to add middleware to your own routes, or to
 use a storage backend that `createApp()` does not configure. See
-[Middleware pipeline](../development/middleware-pipeline.md) and
-[Middleware combinations](../development/middleware-combinations.md).
+[Middleware pipeline](../development/middleware-pipeline.md).
 
 ## CORS
 
@@ -352,7 +351,7 @@ Stores each record as JSON with `SET … EX ttlSeconds`.
 
 The Redis adapters (`RedisRateLimitStorage`, `RedisIdempotencyStorage`,
 [`RedisLockStorage`](resilience.md#redislockstorage)) take a small `RedisKeyValueClient` instead of a
-specific Redis library. See [Redis compose end-to-end](../development/redis-compose-e2e.md).
+specific Redis library.
 
 ### `RedisKeyValueClient`
 

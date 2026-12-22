@@ -269,8 +269,8 @@ function resolveOpenApiPath(env?: NodeJS.ProcessEnv): string;
 
 Returns an absolute path to the NENE2 OpenAPI document. Uses `NENE2_NODE_OPENAPI_PATH` (resolved
 against the current directory) when set; otherwise `../NENE2/docs/openapi/openapi.yaml` relative to
-`process.cwd()`. It does not check that the file exists. See
-[OpenAPI contract testing](../development/openapi-contract-testing.md).
+`process.cwd()`. It does not check that the file exists. Set
+`NENE2_NODE_OPENAPI_PATH` in your own project; see [OpenAPI and tests](../tutorial/openapi-and-tests.md).
 
 ## MCP HTTP client
 

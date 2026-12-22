@@ -350,7 +350,7 @@ To make each book belong to the user who created it, store `sub` in the row and 
 ## Going further
 
 - API keys for machine clients and combining schemes: [Composite authentication](../development/composite-auth.md)
-- Defaults for CORS, security headers and body size: [Middleware security](../development/middleware-security.md)
+- Defaults for CORS, security headers and body size: [Middleware pipeline](../development/middleware-pipeline.md) and [Environment variables](../development/environment-variables.md)
 - Rate limits per user: [Throttle storage adapters](../development/throttle-storage-adapters.md)
 
 ## Next

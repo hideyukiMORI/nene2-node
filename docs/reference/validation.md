@@ -17,7 +17,7 @@ Throwing a [`ValidationException`](#validationexception) from a route in an app 
 }
 ```
 
-See [Request validation](../development/request-validation.md) and
+See [Error handling](../development/error-handling.md) and
 [Nested JSON validation](../how-to/nested-json-validation.md).
 
 ## `ValidationError`

@@ -6,7 +6,7 @@ This page continues from [Authentication](authentication.md).
 
 ## Why the document comes first
 
-In NENE2 projects the OpenAPI document is the public contract: clients, generated SDKs and AI tools read it, and it lists every status code and error shape an operation can return. The framework itself does not generate OpenAPI from code or code from OpenAPI. You write the document, and tests check that the code agrees with it. The framework's own approach is described in [OpenAPI contract testing](../development/openapi-contract-testing.md).
+In NENE2 projects the OpenAPI document is the public contract: clients, generated SDKs and AI tools read it, and it lists every status code and error shape an operation can return. The framework itself does not generate OpenAPI from code or code from OpenAPI. You write the document, and tests check that the code agrees with it.
 
 ## The document
 

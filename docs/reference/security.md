@@ -2,7 +2,7 @@
 
 Bearer token verification, webhook signature checks, and the SSRF guard for server-side URL fetches.
 
-See [Middleware security](../development/middleware-security.md) and
+See [Node security practices](../development/node-security-practices.md) and
 [Composite authentication](../development/composite-auth.md).
 
 ## Bearer tokens

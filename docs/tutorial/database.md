@@ -332,7 +332,7 @@ So if you add a `UNIQUE` column later, a duplicate insert becomes a `409` withou
 - Several writes that must succeed or fail together: [Transactions](../development/transactions.md) (`nene2.database.transactionManager` and `runTransaction()`)
 - Rows that belong to a tenant: [Tenant isolation](../how-to/tenant-isolation.md)
 - A read replica: [Read replica](../development/database-read-replica.md)
-- Before deploying with a real database: [Deploy checklist](../development/deploy-checklist-real-db.md)
+- Before deploying: [Production deployment](../development/production-deployment.md)
 
 ## Next
 

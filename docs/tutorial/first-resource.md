@@ -6,7 +6,7 @@ This page continues the project from [Getting started](getting-started.md).
 
 ## How the code is layered
 
-The framework follows the same layering as NENE2 (see [Domain layer](../development/domain-layer.md)):
+The framework follows the same layering as NENE2:
 
 ```text
 HTTP handler (thin: parse → use case → map response)

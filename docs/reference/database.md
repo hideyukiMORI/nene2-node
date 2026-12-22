@@ -3,8 +3,7 @@
 The query executor and transaction manager interfaces, their SQLite, MySQL and PostgreSQL
 implementations, the runtime factory that `createApp()` uses, and helpers for SQL and timestamps.
 
-See [Database layer](../development/database-layer.md),
-[Transactions](../development/transactions.md),
+See [Transactions](../development/transactions.md),
 [Connection pools](../development/database-connection-pool.md) and
 [Read replicas](../development/database-read-replica.md).
 
