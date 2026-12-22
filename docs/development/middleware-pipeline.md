@@ -9,7 +9,7 @@ Order in `createApp()` — outermost first. **Production:** see [production-depl
 | 3   | Security headers       | CSP, nosniff, etc. HSTS only when `NENE2_NODE_APP_ENV=production`                                             |
 | 4   | Request logging        | JSON lines; `NENE2_NODE_REQUEST_LOGGING`                                                                      |
 | 5   | CORS                   | Explicit `NENE2_NODE_CORS_ORIGINS` only                                                                       |
-| 6   | Request size limit     | Default 1 MiB, checked against `Content-Length`                                                               |
+| 6   | Request size limit     | Default 1 MiB; `Content-Length` or the bytes of a chunked body                                                |
 | 7   | Throttle               | Only when `NENE2_NODE_THROTTLE_LIMIT` is set; in-memory store                                                 |
 | 8   | API key auth           | `/machine/health` only                                                                                        |
 | 9   | Bearer token           | `/examples/protected`, `/examples/notes`, `/examples/tags` (when examples are on) + your `bearerIncludePaths` |

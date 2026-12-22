@@ -156,6 +156,7 @@ export {
 export { throttleMiddleware, type ThrottleOptions } from './middleware/throttle.js';
 export { ipThrottleKey, jwtSubThrottleKey } from './middleware/throttle-keys.js';
 export {
+  defaultIdempotencyScope,
   idempotencyMiddleware,
   requestBodyHash,
   type IdempotencyOptions,

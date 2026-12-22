@@ -174,39 +174,40 @@ every other export is Stable.
 
 ### Middleware (31)
 
-| Export                                                                                           | Kind     | Stability | Purpose                                                                    |
-| ------------------------------------------------------------------------------------------------ | -------- | --------- | -------------------------------------------------------------------------- |
-| [`corsMiddleware`](middleware.md#corsmiddleware)                                                 | function | Stable    | CORS with an explicit origin allowlist                                     |
-| [`CorsOptions`](middleware.md#corsoptions)                                                       | type     | Stable    | Origins, methods, headers, credentials and max age                         |
-| [`createRedisKeyValueClientFromUrl`](middleware.md#createrediskeyvalueclientfromurl)             | function | Stable    | Connect to Redis from a URL with the `redis` package                       |
-| [`createThrottleStorage`](middleware.md#createthrottlestorage)                                   | function | Stable    | Create memory or file rate limit storage                                   |
-| [`createThrottleStorageFromEnv`](middleware.md#createthrottlestoragefromenv)                     | function | Stable    | Create memory or file rate limit storage from environment variables        |
-| [`createThrottleStorageFromEnvAsync`](middleware.md#createthrottlestoragefromenvasync)           | function | Stable    | Create memory, file or Redis rate limit storage from environment variables |
-| [`CreateThrottleStorageOptions`](middleware.md#throttlestoragekind-createthrottlestorageoptions) | type     | Stable    | Kind and directory for `createThrottleStorage()`                           |
-| [`FileIdempotencyStorage`](middleware.md#fileidempotencystorage)                                 | class    | Stable    | File-based idempotency records for one host                                |
-| [`FileRateLimitStorage`](middleware.md#fileratelimitstorage)                                     | class    | Stable    | File-based rate limit counters for one host                                |
-| [`idempotencyMiddleware`](middleware.md#idempotencymiddleware)                                   | function | Stable    | Replay stored responses for repeated `Idempotency-Key` requests            |
-| [`IdempotencyOptions`](middleware.md#idempotencyoptions)                                         | type     | Stable    | Storage, methods and body-match rule                                       |
-| [`IdempotencyRecord`](middleware.md#idempotencyrecord-idempotencystorage)                        | type     | Stable    | Stored response for an idempotency key                                     |
-| [`IdempotencyStorage`](middleware.md#idempotencyrecord-idempotencystorage)                       | type     | Stable    | Interface of an idempotency record store                                   |
-| [`InMemoryIdempotencyStorage`](middleware.md#inmemoryidempotencystorage)                         | class    | Stable    | Process-local idempotency records                                          |
-| [`InMemoryRateLimitStorage`](middleware.md#inmemoryratelimitstorage)                             | class    | Stable    | Process-local rate limit counters                                          |
-| [`ipThrottleKey`](middleware.md#ipthrottlekey)                                                   | function | Stable    | Rate limit key from the first `X-Forwarded-For` entry                      |
-| [`jwtSubThrottleKey`](middleware.md#jwtsubthrottlekey)                                           | function | Stable    | Rate limit key from the JWT `sub`, falling back to IP                      |
-| [`NodeRedisLikeClient`](middleware.md#noderedislikeclient)                                       | type     | Stable    | The node-redis methods the adapter uses                                    |
-| [`RateLimitHit`](middleware.md#ratelimitstorage-ratelimithit)                                    | type     | Stable    | Result of `RateLimitStorage.hit()`                                         |
-| [`RateLimitStorage`](middleware.md#ratelimitstorage-ratelimithit)                                | type     | Stable    | Interface of a rate limit counter store                                    |
-| [`RedisIdempotencyStorage`](middleware.md#redisidempotencystorage)                               | class    | Stable    | Redis idempotency records with a TTL                                       |
-| [`RedisKeyValueClient`](middleware.md#rediskeyvalueclient)                                       | type     | Stable    | Minimal Redis interface used by the Redis adapters                         |
-| [`RedisRateLimitStorage`](middleware.md#redisratelimitstorage)                                   | class    | Stable    | Redis rate limit counters                                                  |
-| [`requestBodyHash`](middleware.md#requestbodyhash)                                               | function | Stable    | SHA-256 hex digest of a request body                                       |
-| [`RequestLogEntry`](middleware.md#requestlogentry)                                               | type     | Stable    | Fields of a request log entry                                              |
-| [`requestLoggingMiddleware`](middleware.md#requestloggingmiddleware)                             | function | Stable    | Log one JSON entry per request                                             |
-| [`RequestLoggingOptions`](middleware.md#requestloggingoptions)                                   | type     | Stable    | Excluded paths and log function                                            |
-| [`throttleMiddleware`](middleware.md#throttlemiddleware)                                         | function | Stable    | Fixed-window rate limiting with 429 responses                              |
-| [`ThrottleOptions`](middleware.md#throttleoptions)                                               | type     | Stable    | Limit, window, storage, exclusions and key function                        |
-| [`ThrottleStorageKind`](middleware.md#throttlestoragekind-createthrottlestorageoptions)          | type     | Stable    | `'memory'`, `'file'` or `'redis'`                                          |
-| [`wrapNodeRedisClient`](middleware.md#wrapnoderedisclient)                                       | function | Stable    | Adapt a node-redis client to `RedisKeyValueClient`                         |
+| Export                                                                                           | Kind     | Stability    | Purpose                                                                       |
+| ------------------------------------------------------------------------------------------------ | -------- | ------------ | ----------------------------------------------------------------------------- |
+| [`corsMiddleware`](middleware.md#corsmiddleware)                                                 | function | Stable       | CORS with an explicit origin allowlist                                        |
+| [`CorsOptions`](middleware.md#corsoptions)                                                       | type     | Stable       | Origins, methods, headers, credentials and max age                            |
+| [`createRedisKeyValueClientFromUrl`](middleware.md#createrediskeyvalueclientfromurl)             | function | Stable       | Connect to Redis from a URL with the `redis` package                          |
+| [`createThrottleStorage`](middleware.md#createthrottlestorage)                                   | function | Stable       | Create memory or file rate limit storage                                      |
+| [`createThrottleStorageFromEnv`](middleware.md#createthrottlestoragefromenv)                     | function | Stable       | Create memory or file rate limit storage from environment variables           |
+| [`createThrottleStorageFromEnvAsync`](middleware.md#createthrottlestoragefromenvasync)           | function | Stable       | Create memory, file or Redis rate limit storage from environment variables    |
+| [`CreateThrottleStorageOptions`](middleware.md#throttlestoragekind-createthrottlestorageoptions) | type     | Stable       | Kind and directory for `createThrottleStorage()`                              |
+| [`defaultIdempotencyScope`](middleware.md#defaultidempotencyscope)                               | function | Experimental | Default caller scope for `idempotencyMiddleware` (JWT `sub`, credential type) |
+| [`FileIdempotencyStorage`](middleware.md#fileidempotencystorage)                                 | class    | Stable       | File-based idempotency records for one host                                   |
+| [`FileRateLimitStorage`](middleware.md#fileratelimitstorage)                                     | class    | Stable       | File-based rate limit counters for one host                                   |
+| [`idempotencyMiddleware`](middleware.md#idempotencymiddleware)                                   | function | Stable       | Replay stored responses for repeated `Idempotency-Key` requests               |
+| [`IdempotencyOptions`](middleware.md#idempotencyoptions)                                         | type     | Stable       | Storage, methods, body-match rule and caller scope                            |
+| [`IdempotencyRecord`](middleware.md#idempotencyrecord-idempotencystorage)                        | type     | Stable       | Stored response for an idempotency key                                        |
+| [`IdempotencyStorage`](middleware.md#idempotencyrecord-idempotencystorage)                       | type     | Stable       | Interface of an idempotency record store                                      |
+| [`InMemoryIdempotencyStorage`](middleware.md#inmemoryidempotencystorage)                         | class    | Stable       | Process-local idempotency records                                             |
+| [`InMemoryRateLimitStorage`](middleware.md#inmemoryratelimitstorage)                             | class    | Stable       | Process-local rate limit counters                                             |
+| [`ipThrottleKey`](middleware.md#ipthrottlekey)                                                   | function | Stable       | Rate limit key from the first `X-Forwarded-For` entry                         |
+| [`jwtSubThrottleKey`](middleware.md#jwtsubthrottlekey)                                           | function | Stable       | Rate limit key from the JWT `sub`, falling back to IP                         |
+| [`NodeRedisLikeClient`](middleware.md#noderedislikeclient)                                       | type     | Stable       | The node-redis methods the adapter uses                                       |
+| [`RateLimitHit`](middleware.md#ratelimitstorage-ratelimithit)                                    | type     | Stable       | Result of `RateLimitStorage.hit()`                                            |
+| [`RateLimitStorage`](middleware.md#ratelimitstorage-ratelimithit)                                | type     | Stable       | Interface of a rate limit counter store                                       |
+| [`RedisIdempotencyStorage`](middleware.md#redisidempotencystorage)                               | class    | Stable       | Redis idempotency records with a TTL                                          |
+| [`RedisKeyValueClient`](middleware.md#rediskeyvalueclient)                                       | type     | Stable       | Minimal Redis interface used by the Redis adapters                            |
+| [`RedisRateLimitStorage`](middleware.md#redisratelimitstorage)                                   | class    | Stable       | Redis rate limit counters                                                     |
+| [`requestBodyHash`](middleware.md#requestbodyhash)                                               | function | Stable       | SHA-256 hex digest of a request body                                          |
+| [`RequestLogEntry`](middleware.md#requestlogentry)                                               | type     | Stable       | Fields of a request log entry                                                 |
+| [`requestLoggingMiddleware`](middleware.md#requestloggingmiddleware)                             | function | Stable       | Log one JSON entry per request                                                |
+| [`RequestLoggingOptions`](middleware.md#requestloggingoptions)                                   | type     | Stable       | Excluded paths and log function                                               |
+| [`throttleMiddleware`](middleware.md#throttlemiddleware)                                         | function | Stable       | Fixed-window rate limiting with 429 responses                                 |
+| [`ThrottleOptions`](middleware.md#throttleoptions)                                               | type     | Stable       | Limit, window, storage, exclusions and key function                           |
+| [`ThrottleStorageKind`](middleware.md#throttlestoragekind-createthrottlestorageoptions)          | type     | Stable       | `'memory'`, `'file'` or `'redis'`                                             |
+| [`wrapNodeRedisClient`](middleware.md#wrapnoderedisclient)                                       | function | Stable       | Adapt a node-redis client to `RedisKeyValueClient`                            |
 
 ### Database (23)
 

@@ -99,20 +99,23 @@ const { app } = await createApp({ tokenVerifier, bearerIncludePaths: ['/orders']
 
 ### `BearerTokenOptions`
 
-| Option         | Type                         | Default                                                   |
-| -------------- | ---------------------------- | --------------------------------------------------------- |
-| `verifier`     | `TokenVerifier \| undefined` | required. `undefined` makes protected paths answer `401`. |
-| `includePaths` | `readonly string[]`          | `[]`. Path **prefixes** that require a token.             |
-| `excludePaths` | `readonly string[]`          | `[]`. Exact paths that do not require a token.            |
+| Option         | Type                         | Default                                                     |
+| -------------- | ---------------------------- | ----------------------------------------------------------- |
+| `verifier`     | `TokenVerifier \| undefined` | required. `undefined` makes protected paths answer `401`.   |
+| `includePaths` | `readonly string[]`          | `[]`. Path **prefixes** that require a token (per segment). |
+| `excludePaths` | `readonly string[]`          | `[]`. Exact paths that do not require a token.              |
 
 Which paths need a token:
 
-- When `includePaths` is non-empty, a path needs a token if it starts with one of the entries.
+- When `includePaths` is non-empty, a path needs a token if it equals an entry or lies below it.
   `excludePaths` is ignored.
 - Otherwise, when `excludePaths` is non-empty, every path needs a token except exact matches.
 - When both are empty, no path needs a token.
 
-Prefix matching is plain `startsWith`: `/orders` also matches `/orders-archive`.
+Prefixes match on path-segment boundaries: `/orders` covers `/orders` and `/orders/42`, not
+`/orders-archive`. An entry ending in `/` (`/orders/`) covers only the paths below it, and `/`
+covers every path. In 0.3.1 and earlier the match was plain `startsWith`, so `/orders` also
+covered `/orders-archive`.
 
 ### `bearerTokenMiddleware`
 
@@ -167,7 +170,7 @@ function webhookSignatureMiddleware(
 ): MiddlewareHandler;
 ```
 
-Applies to a path equal to an entry of `protectedPaths` or below it (`/webhooks/...`). Other paths
+Applies to a path equal to an entry of `protectedPaths` or below it (`/webhooks/...`); the match is per path segment, like `includePaths` above. Other paths
 pass through.
 
 1. A missing or empty signature header → `401`.

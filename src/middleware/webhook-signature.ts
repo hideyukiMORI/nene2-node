@@ -4,6 +4,7 @@ import type { MiddlewareHandler } from 'hono';
 
 import type { ProblemDetailsFactory } from '../http/problem-details.js';
 import { problemDetailsFromContext } from '../http/problem-details.js';
+import { pathMatchesPrefix } from './path-prefix.js';
 
 export interface WebhookSignatureOptions {
   readonly secret: string;
@@ -17,7 +18,7 @@ export interface WebhookSignatureOptions {
 }
 
 function pathMatches(path: string, patterns: readonly string[]): boolean {
-  return patterns.some((pattern) => path === pattern || path.startsWith(`${pattern}/`));
+  return patterns.some((pattern) => pathMatchesPrefix(path, pattern));
 }
 
 function parseSignatureHeader(value: string): string | undefined {

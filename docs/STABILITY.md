@@ -52,6 +52,13 @@ Used internally since 0.1 and exported in 0.3.1 so applications get the same 400
 `invalid-json` response as the built-in routes. New to the public surface, so
 Experimental for one release cycle.
 
+### Middleware — idempotency caller scope
+
+- `defaultIdempotencyScope`
+
+The default `scope` resolver of `idempotencyMiddleware` (added after 0.3.1,
+#199). Exported so an application can wrap it; Experimental for one release cycle.
+
 ### Promoted to Stable
 
 - **0.2.0:** ETag/conditional-request helpers, `parseSortQuery`, `applyMergePatch`,

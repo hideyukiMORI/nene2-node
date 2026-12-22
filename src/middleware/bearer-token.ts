@@ -4,6 +4,7 @@ import { TokenVerificationException } from '../auth/token-verification-exception
 import type { TokenVerifier } from '../auth/token-verifier.js';
 import type { ProblemDetailsFactory } from '../http/problem-details.js';
 import { problemDetailsFromContext } from '../http/problem-details.js';
+import { pathMatchesPrefix } from './path-prefix.js';
 
 const WWW_AUTHENTICATE = 'Bearer realm="api"';
 
@@ -19,7 +20,7 @@ function pathRequiresBearer(
   excludePaths: readonly string[],
 ): boolean {
   if (includePaths.length > 0) {
-    return includePaths.some((prefix) => path.startsWith(prefix));
+    return includePaths.some((prefix) => pathMatchesPrefix(path, prefix));
   }
   if (excludePaths.length > 0) {
     return !excludePaths.includes(path);
