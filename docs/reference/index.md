@@ -53,7 +53,7 @@ every other export is Stable.
 
 ## All exports
 
-160 exports: 68 functions, 26 classes, 1 constant and 65 types.
+161 exports: 69 functions, 26 classes, 1 constant and 65 types.
 
 ### Application (19)
 
