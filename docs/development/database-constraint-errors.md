@@ -29,7 +29,7 @@ try {
 
 Global mapping runs in `resolveHttpError()` **before** domain handlers, so a constraint error is answered as 409/422 even if you registered a handler for a wrapping class.
 
-Errors wrapped one level with `cause` (e.g. `new Error('query failed', { cause: driverErr })`) are supported. This includes `runTransaction()`: a unique violation inside it still answers **409**, not `transaction-aborted`.
+Errors wrapped one level with `cause` (e.g. `new Error('query failed', { cause: driverErr })`) are supported. This includes `runTransaction()`, which keeps the driver error as `cause`: a unique violation inside it still answers **409**, not `transaction-aborted`.
 
 ## SQLite
 

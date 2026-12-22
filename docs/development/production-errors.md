@@ -14,7 +14,7 @@ Controls what clients see when `NENE2_NODE_APP_ENV=production` and `NENE2_NODE_A
 
 ## What the framework keeps out of JSON
 
-For errors it handles itself (500 fallback, database constraint mapping, auth, throttle, 404/405), the response never contains:
+For errors it handles itself (500 fallback, database constraint mapping, errors wrapped by `runTransaction()`, auth, throttle, 404/405), the response never contains:
 
 - Stack traces
 - SQL fragments or driver messages
@@ -23,7 +23,7 @@ For errors it handles itself (500 fallback, database constraint mapping, auth, t
 
 ## Where error text does reach the client
 
-- **`runTransaction()`** wraps any error that is not a `DomainError` in `TransactionAbortedError`, and the default handler copies its message into the 422 response as both `detail` and `reason` — **in production too**. A driver error inside the transaction therefore sends the raw database message (for example `no such table: orders`) to the client. Unique and foreign-key violations are the exception: they are still mapped to the generic 409/422. To avoid leaking, catch errors inside the callback and throw your own `DomainError` subclass with a safe message (`runTransaction()` rethrows `DomainError`s unchanged), or use `transactionManager.transactional()` directly so unexpected errors become a generic 500. See [transactions.md](transactions.md).
+- **`TransactionAbortedError` you throw yourself** — the default handler copies its message into the 422 response as both `detail` and `reason`, so write it for clients. Errors that `runTransaction()` wraps (driver errors, bugs) carry only the fixed text `The transaction was rolled back.`; the original error is kept in `cause` and printed only when debug is on. See [transactions.md](transactions.md).
 - **Your own domain handlers** decide their `detail`: with `createSimpleDomainHandler`, `detailFromError` sends the error message as-is, so only use it for messages written for clients.
 - `VersionConflictError` and `ResourceAccessDeniedError` responses include the resource label and id you passed (`resource`, `resourceId`).
 

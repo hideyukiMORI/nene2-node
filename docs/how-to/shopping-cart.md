@@ -88,8 +88,8 @@ PUT `/cart/items/:productId` with `quantity: 0` removes the item and returns 204
 ```ts
 import {
   ResourceNotFoundError,
-  ValidationException,
   authSubFromContext,
+  parseJsonObjectBody,
   utcNowIso,
 } from '@hideyukimori/nene2-framework';
 
@@ -98,13 +98,9 @@ app.put('/cart/items/:productId', async (c) => {
   if (userId === undefined) throw new Error('bearer middleware must cover /cart');
 
   const productId = Number(c.req.param('productId'));
-  let body: { quantity?: unknown };
-  try {
-    body = await c.req.json();
-  } catch {
-    // c.req.json() throws on malformed JSON, which would otherwise become a 500
-    throw ValidationException.single('body', 'Body must be valid JSON', 'invalid_json');
-  }
+  // An empty, malformed or non-object body → 400 invalid-json
+  // (c.req.json() would turn malformed JSON into a 500).
+  const body: { quantity?: unknown } = await parseJsonObjectBody(c.req.raw);
   const quantity = validateQuantityAllowZero(body.quantity); // integer >= 0
 
   if (quantity === 0) {

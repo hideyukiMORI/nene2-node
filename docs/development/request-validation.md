@@ -23,7 +23,7 @@ Middleware must **not** encode route-specific business rules (e.g. “email must
 
 ## Handler boundary
 
-- Parse JSON via `parseJsonBody()`; malformed JSON → `JsonBodyParseException` → **400** Problem Details (`invalid-json` type).
+- Parse JSON via `parseJsonObjectBody(c.req.raw)`; an empty, malformed or non-object body → `JsonBodyParseException` → **400** Problem Details (`invalid-json` type). `c.req.json()` turns malformed JSON into a 500 instead.
 - Field-level rules → `ValidationException` → **422** with `errors[]`.
 - Map to readonly input types before `useCase.execute()`.
 - Manual validators in example domains (`validate-note-body.ts`, etc.); optional schema library (Zod/Valibot) may be adopted via ADR for app code.

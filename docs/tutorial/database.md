@@ -150,7 +150,6 @@ In `src/app.ts`, use the SQL repository when a database is configured and keep t
 ```typescript
 import {
   createApp,
-  createProblemDetailsFactory,
   loadAppSettings,
   type AppSettings,
   type Nene2App,
@@ -160,15 +159,9 @@ import type { BookRepository } from './book/book-repository.js';
 import { InMemoryBookRepository } from './book/in-memory-book-repository.js';
 import { registerBookRoutes } from './book/register-book-routes.js';
 import { SqlBookRepository } from './book/sql-book-repository.js';
-import { createInvalidJsonHandler } from './http/read-json-object.js';
 
 export async function buildApp(settings: AppSettings = loadAppSettings()): Promise<Nene2App> {
-  const problems = createProblemDetailsFactory(settings.problemDetailsBaseUrl);
-  const nene2 = await createApp({
-    settings,
-    includeExamples: false,
-    domainHandlers: [createInvalidJsonHandler(problems)],
-  });
+  const nene2 = await createApp({ settings, includeExamples: false });
 
   const repository: BookRepository =
     nene2.database !== undefined

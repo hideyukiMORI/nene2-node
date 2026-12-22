@@ -62,15 +62,20 @@ function runTransaction<T>(
 
 Calls `manager.transactional(callback)` and changes how failures are reported:
 
-- A [`DomainError`](errors.md#domainerror) (including `TransactionAbortedError`) is rethrown unchanged.
-- Any other error is wrapped in [`TransactionAbortedError`](errors.md#transactionabortederror) with
-  the original error as `cause` and its message as `reason` (or `The transaction was rolled back.`
-  when there is no message).
+- A [`DomainError`](errors.md#domainerror) (including a `TransactionAbortedError` you throw),
+  a [`ValidationException`](validation.md#validationexception) or a
+  [`JsonBodyParseException`](http.md#jsonbodyparseexception) is rethrown unchanged, so it keeps its
+  own status and message.
+- Any other error (a driver error, a bug) is wrapped in
+  [`TransactionAbortedError`](errors.md#transactionabortederror) with the fixed `reason`
+  `The transaction was rolled back.` and the original error as `cause`. The original message is not
+  sent to the client.
 
 In an app built with `createApp()`, a wrapped unique or foreign-key violation still becomes `409` or
-`422` through [`classifyDatabaseError()`](errors.md#classifydatabaseerror). Other wrapped errors become
-`422 transaction-aborted`, and the response includes `reason` — that is, the original error message,
-which for driver errors can contain SQL details. Catch such errors yourself if that is a concern.
+`422` through [`classifyDatabaseError()`](errors.md#classifydatabaseerror), which looks at `cause`.
+Other wrapped errors become `422 transaction-aborted` with `detail` and `reason` set to
+`The transaction was rolled back.`. When `NENE2_NODE_APP_DEBUG` is on, the `cause` is printed to
+stderr; log it yourself if you need it in production.
 
 ```ts
 import {

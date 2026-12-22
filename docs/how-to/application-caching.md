@@ -86,9 +86,11 @@ app.get('/products/:id', async (c) => {
 Invalidate the cache after a write — do not update it (the next GET will repopulate):
 
 ```ts
+import { parseJsonObjectBody } from '@hideyukimori/nene2-framework';
+
 app.put('/products/:id', async (c) => {
   const id = Number(c.req.param('id'));
-  const body = await c.req.json();
+  const body = await parseJsonObjectBody(c.req.raw); // not a JSON object → 400 invalid-json
 
   await productRepo.update(id, body);
 
@@ -103,6 +105,8 @@ app.put('/products/:id', async (c) => {
 ## List cache with invalidation
 
 ```ts
+import { parseJsonObjectBody } from '@hideyukimori/nene2-framework';
+
 app.get('/products', async (c) => {
   const cached = cache.get<Product[]>('products:list');
   if (cached) return c.json({ items: cached });
@@ -113,7 +117,7 @@ app.get('/products', async (c) => {
 });
 
 app.post('/products', async (c) => {
-  const body = await c.req.json();
+  const body = await parseJsonObjectBody(c.req.raw);
   const product = await productRepo.create(body);
 
   cache.delete('products:list'); // new item → list stale

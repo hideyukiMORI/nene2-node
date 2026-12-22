@@ -13,7 +13,7 @@ which checks in this order and uses the first match:
 
 | Order | Error                                                      | Status      | Problem type                            |
 | ----- | ---------------------------------------------------------- | ----------- | --------------------------------------- |
-| 1     | invalid JSON body (an internal error type; not exported)   | 400         | `invalid-json`                          |
+| 1     | [`JsonBodyParseException`](http.md#jsonbodyparseexception) | 400         | `invalid-json`                          |
 | 2     | [`ValidationException`](validation.md#validationexception) | 422         | `validation-failed`, with `errors`      |
 | 3     | database unique-constraint violation                       | 409         | `conflict`                              |
 | 4     | database foreign-key violation                             | 422         | `validation-failed` (no `errors` array) |
@@ -99,9 +99,10 @@ class TransactionAbortedError extends DomainError {
 ```
 
 The message is `reason`. Maps to `422` with `reason` in the body. Throw it yourself inside a
-transaction to roll back for a business rule, or let [`runTransaction()`](database.md#runtransaction)
-create it from another error. The `reason` is sent to the client, so do not put internal details in
-it.
+transaction to roll back for a business rule; the `reason` is sent to the client, so do not put
+internal details in it. When [`runTransaction()`](database.md#runtransaction) creates it from an
+unexpected error, `reason` is the fixed text `The transaction was rolled back.` and the original
+error is in `cause`.
 
 ## Handler factories
 
@@ -221,6 +222,9 @@ For the `500` fallback:
 - When `appDebug` is `true`, the error is written with `console.error` and `detail` is the error
   message (for `Error` instances).
 - When `appDebug` is `false`, `detail` is `An unexpected error occurred.` and nothing is logged.
+
+When `appDebug` is `true` and the error is a `TransactionAbortedError` with a `cause`, the `cause` is
+also written with `console.error` before the `422` response is built.
 
 See [Production errors](../development/production-errors.md).
 

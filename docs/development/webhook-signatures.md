@@ -3,7 +3,11 @@
 Inbound webhooks should verify HMAC before parsing JSON.
 
 ```ts
-import { createApp, webhookSignatureMiddleware } from '@hideyukimori/nene2-framework';
+import {
+  createApp,
+  parseJsonObjectBody,
+  webhookSignatureMiddleware,
+} from '@hideyukimori/nene2-framework';
 
 const { app, problems } = await createApp();
 
@@ -16,7 +20,7 @@ app.use(
 );
 
 app.post('/webhooks/payments', async (c) => {
-  const event: unknown = await c.req.json(); // body is still readable after verification
+  const event = await parseJsonObjectBody(c.req.raw); // body is still readable after verification
   return c.json({ received: true });
 });
 ```

@@ -2,20 +2,20 @@
 
 Statuses that `createApp()`, its middleware, and its default error handlers produce.
 
-| Status | Problem `type`          | When                                                                                                                                               |
-| ------ | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 400    | `invalid-json`          | Malformed JSON body in the built-in example routes only — in your routes, see [error-handling.md](error-handling.md#malformed-json-in-your-routes) |
-| 401    | `unauthorized`          | Missing/invalid Bearer token (with `WWW-Authenticate`) or API key                                                                                  |
-| 403    | `forbidden`             | `ResourceAccessDeniedError` (e.g. from `assertResourceOwner`)                                                                                      |
-| 404    | `not-found`             | Unknown route, or `ResourceNotFoundError`                                                                                                          |
-| 405    | `method-not-allowed`    | `POST /` and `POST /health` (includes `Allow: GET`)                                                                                                |
-| 409    | `conflict`              | DB unique violation, or `VersionConflictError`                                                                                                     |
-| 413    | `payload-too-large`     | `Content-Length` above `NENE2_NODE_REQUEST_MAX_BODY_BYTES`                                                                                         |
-| 422    | `validation-failed`     | `ValidationException` (with `errors[]`), or DB foreign-key violation                                                                               |
-| 422    | `transaction-aborted`   | `TransactionAbortedError` (e.g. from `runTransaction()`)                                                                                           |
-| 429    | `too-many-requests`     | Throttle limit hit (includes `Retry-After` and `X-RateLimit-*` headers)                                                                            |
-| 500    | `internal-server-error` | Unhandled exception (generic detail when debug is off)                                                                                             |
-| 503    | — (health JSON)         | Degraded `/health` when a dependency check fails                                                                                                   |
+| Status | Problem `type`          | When                                                                                                                                                                                     |
+| ------ | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400    | `invalid-json`          | Empty, malformed or non-object JSON body read with `parseJsonObjectBody()` (`c.req.json()` gives 500 instead) — see [error-handling.md](error-handling.md#malformed-json-in-your-routes) |
+| 401    | `unauthorized`          | Missing/invalid Bearer token (with `WWW-Authenticate`) or API key                                                                                                                        |
+| 403    | `forbidden`             | `ResourceAccessDeniedError` (e.g. from `assertResourceOwner`)                                                                                                                            |
+| 404    | `not-found`             | Unknown route, or `ResourceNotFoundError`                                                                                                                                                |
+| 405    | `method-not-allowed`    | `POST /` and `POST /health` (includes `Allow: GET`)                                                                                                                                      |
+| 409    | `conflict`              | DB unique violation, or `VersionConflictError`                                                                                                                                           |
+| 413    | `payload-too-large`     | `Content-Length` above `NENE2_NODE_REQUEST_MAX_BODY_BYTES`                                                                                                                               |
+| 422    | `validation-failed`     | `ValidationException` (with `errors[]`), or DB foreign-key violation                                                                                                                     |
+| 422    | `transaction-aborted`   | `TransactionAbortedError` (e.g. from `runTransaction()`)                                                                                                                                 |
+| 429    | `too-many-requests`     | Throttle limit hit (includes `Retry-After` and `X-RateLimit-*` headers)                                                                                                                  |
+| 500    | `internal-server-error` | Unhandled exception (generic detail when debug is off)                                                                                                                                   |
+| 503    | — (health JSON)         | Degraded `/health` when a dependency check fails                                                                                                                                         |
 
 ## 405 pattern
 

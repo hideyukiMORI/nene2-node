@@ -102,13 +102,15 @@ class SqliteFeedRepository {
 ## POST — append a feed event
 
 ```ts
+import { parseJsonObjectBody, utcNowIso } from '@hideyukimori/nene2-framework';
+
 app.post('/users/:userId/feed', async (c) => {
   // Service-to-service or admin only — enforce via JWT role check
   // (requireAdmin: your own helper that throws ResourceAccessDeniedError unless role is admin)
   requireAdmin(c);
 
   const userId = c.req.param('userId');
-  const body = await c.req.json();
+  const body = await parseJsonObjectBody(c.req.raw); // not a JSON object → 400 invalid-json
   // validate body.type, body.actor_id, body.target_id ...
 
   const id = await feedRepo.insert({

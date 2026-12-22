@@ -48,7 +48,7 @@ itself is the newly-added adapter and stays Experimental for one release cycle.
 - `parseJsonObjectBody`
 - `JsonBodyParseException`
 
-Used internally since 0.1 and now exported so applications get the same 400
+Used internally since 0.1 and exported in 0.3.1 so applications get the same 400
 `invalid-json` response as the built-in routes. New to the public surface, so
 Experimental for one release cycle.
 

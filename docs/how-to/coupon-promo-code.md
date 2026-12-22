@@ -154,7 +154,7 @@ await runTransaction(transactionManager, async (conn) => {
 });
 ```
 
-`runTransaction` rethrows `DomainError` subclasses unchanged after rolling back, so the handler registered for `CouponUnavailableError` still applies. Other errors are wrapped in `TransactionAbortedError` (422). `transactionManager` is `database.transactionManager` from `createApp()`.
+`runTransaction` rethrows `DomainError` subclasses unchanged after rolling back, so the handler registered for `CouponUnavailableError` still applies. Other errors are wrapped in `TransactionAbortedError` (422, with the generic reason `The transaction was rolled back.`). `transactionManager` is `database.transactionManager` from `createApp()`.
 
 ## Preventing user_id injection
 

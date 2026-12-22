@@ -24,16 +24,37 @@ If the callback throws, the transaction is rolled back and the error is rethrown
 ## `runTransaction`
 
 ```ts
-import { createApp, runTransaction } from '@hideyukimori/nene2-framework';
+import { createApp, runTransaction, TransactionAbortedError } from '@hideyukimori/nene2-framework';
 
 const { database } = await createApp();
 
 await runTransaction(database!.transactionManager!, async (tx) => {
   await tx.execute('UPDATE accounts SET balance = balance - ? WHERE id = ?', [100, 1]);
-  // throw new Error('business rule failed') → TransactionAbortedError → HTTP 422
+  const row = await tx.fetchOne('SELECT balance FROM accounts WHERE id = ?', [1]);
+  if (row === undefined || Number(row['balance']) < 0) {
+    throw new TransactionAbortedError('Insufficient balance.'); // → HTTP 422, reason "Insufficient balance."
+  }
 });
 ```
 
-`runTransaction()` rolls back the same way, then rethrows `DomainError`s unchanged and wraps every other error in `TransactionAbortedError`. `createApp()` registers `createTransactionAbortedHandler` by default, so clients receive **422** with `type: transaction-aborted` instead of **500**.
+`runTransaction()` rolls back the same way, then decides what to rethrow:
 
-The 422 body carries the original error's message as `detail` and `reason`, in production too. For an unexpected driver error that is the raw database message (for example `no such table: orders`). Throw errors with client-safe messages inside the callback, or use `transactional()` when unexpected failures should stay a generic 500. Unique and foreign-key violations are still answered with the generic **409** / **422** of [database-constraint-errors.md](database-constraint-errors.md), because the original error is kept as `cause`.
+- A `DomainError` (including a `TransactionAbortedError` you throw yourself), a `ValidationException` or a `JsonBodyParseException` is rethrown unchanged, so it keeps its own status and message.
+- Any other error (a driver error, a bug) is wrapped in a `TransactionAbortedError` whose message and `reason` are the fixed text `The transaction was rolled back.`. The original error is kept in `cause`.
+
+`createApp()` registers `createTransactionAbortedHandler` by default, so clients receive **422** with `type: transaction-aborted` instead of **500**:
+
+```json
+{
+  "type": "https://nene2.dev/problems/transaction-aborted",
+  "title": "Transaction Aborted",
+  "status": 422,
+  "detail": "The transaction was rolled back.",
+  "instance": "/transfers",
+  "reason": "The transaction was rolled back."
+}
+```
+
+The driver's message (for example `no such table: orders`) never reaches the client. With `NENE2_NODE_APP_DEBUG=true` the original error in `cause` is printed to stderr; log `cause` yourself if you need it in production. To give the client a specific reason, throw a `TransactionAbortedError` (or another `DomainError` with a handler) with a client-safe message, as above.
+
+Unique and foreign-key violations are still answered with the generic **409** / **422** of [database-constraint-errors.md](database-constraint-errors.md), because the original error is kept as `cause`.

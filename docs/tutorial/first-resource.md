@@ -21,8 +21,6 @@ Files are grouped by domain concept, not by layer. At the end of this page the p
 src/
   main.ts
   app.ts
-  http/
-    read-json-object.ts
   book/
     book.ts
     book-repository.ts
@@ -196,49 +194,17 @@ export function validateCreateBookBody(body: Record<string, unknown>): CreateBoo
 
 ## Reading the JSON body
 
-A request with a broken JSON body should get a `400`, not a `500`. The framework's own JSON body parser is not part of the public API in 0.3.0, so the project carries a small helper and maps its error to a `400` Problem Details with `createSimpleDomainHandler()`.
-
-`src/http/read-json-object.ts`:
+A request with a broken JSON body should get a `400`, not a `500`. Hono's `c.req.json()` throws a `SyntaxError` on malformed JSON, and the error boundary turns that into a `500`. Read the body with `parseJsonObjectBody()` instead:
 
 ```typescript
-import {
-  createSimpleDomainHandler,
-  type DomainExceptionHandler,
-  type ProblemDetailsFactory,
-} from '@hideyukimori/nene2-framework';
+import { parseJsonObjectBody } from '@hideyukimori/nene2-framework';
 
-export class InvalidJsonBodyError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'InvalidJsonBodyError';
-  }
-}
-
-export async function readJsonObject(request: Request): Promise<Record<string, unknown>> {
-  let decoded: unknown;
-  try {
-    decoded = JSON.parse(await request.text()) as unknown;
-  } catch {
-    throw new InvalidJsonBodyError('Request body contains invalid JSON.');
-  }
-  if (decoded === null || typeof decoded !== 'object' || Array.isArray(decoded)) {
-    throw new InvalidJsonBodyError('Request body must be a JSON object.');
-  }
-  return decoded as Record<string, unknown>;
-}
-
-export function createInvalidJsonHandler(problems: ProblemDetailsFactory): DomainExceptionHandler {
-  return createSimpleDomainHandler(problems, {
-    ExceptionClass: InvalidJsonBodyError,
-    problemType: 'invalid-json',
-    title: 'Invalid JSON',
-    status: 400,
-    detailFromError: (error) => error.message,
-  });
-}
+const body = await parseJsonObjectBody(c.req.raw);
 ```
 
-The same pattern works for your own domain errors: define an error class, create a handler for it, and pass the handler to `createApp({ domainHandlers })`. The first handler whose `supports()` returns `true` wins. See [Error handling](../development/error-handling.md).
+It returns the body as `Record<string, unknown>`. When the body is empty, is not valid JSON, or is not a JSON object (an array, a string, `null`), it throws `JsonBodyParseException`, and `createApp()` answers with a `400` Problem Details of type `invalid-json`. There is nothing to register.
+
+To map your own domain errors to a status, define an error class, create a handler for it with `createSimpleDomainHandler()`, and pass the handler to `createApp({ domainHandlers })`. See [Error handling](../development/error-handling.md).
 
 ## The routes
 
@@ -248,12 +214,12 @@ Handlers are thin: parse the request, call a use case, map the result to JSON. T
 
 ```typescript
 import {
+  parseJsonObjectBody,
   parsePaginationQuery,
   ResourceNotFoundError,
   type Nene2App,
 } from '@hideyukimori/nene2-framework';
 
-import { readJsonObject } from '../http/read-json-object.js';
 import { bookToJSON } from './book.js';
 import type { BookRepository } from './book-repository.js';
 import {
@@ -289,7 +255,7 @@ export function registerBookRoutes(app: Nene2App['app'], deps: BookRoutesDeps): 
   });
 
   app.post('/books', async (c) => {
-    const input = validateCreateBookBody(await readJsonObject(c.req.raw));
+    const input = validateCreateBookBody(await parseJsonObjectBody(c.req.raw));
     const book = await createBook.execute(input);
     return c.json(bookToJSON(book), 201, { Location: `/books/${String(book.id)}` });
   });
@@ -319,7 +285,6 @@ Keep the composition in one function so tests (page 5) can build the same app. `
 ```typescript
 import {
   createApp,
-  createProblemDetailsFactory,
   loadAppSettings,
   type AppSettings,
   type Nene2App,
@@ -327,23 +292,15 @@ import {
 
 import { InMemoryBookRepository } from './book/in-memory-book-repository.js';
 import { registerBookRoutes } from './book/register-book-routes.js';
-import { createInvalidJsonHandler } from './http/read-json-object.js';
 
 export async function buildApp(settings: AppSettings = loadAppSettings()): Promise<Nene2App> {
-  const problems = createProblemDetailsFactory(settings.problemDetailsBaseUrl);
-  const nene2 = await createApp({
-    settings,
-    includeExamples: false,
-    domainHandlers: [createInvalidJsonHandler(problems)],
-  });
+  const nene2 = await createApp({ settings, includeExamples: false });
 
   registerBookRoutes(nene2.app, { repository: new InMemoryBookRepository() });
 
   return nene2;
 }
 ```
-
-The domain handlers have to exist before `createApp()` runs, so `buildApp()` makes its own `ProblemDetailsFactory` from the same base URL the framework uses.
 
 Replace `src/main.ts` with:
 

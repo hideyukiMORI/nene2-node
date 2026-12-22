@@ -108,10 +108,9 @@ Each item requires `field`, `message`, and `code` (stable machine-readable Engli
 - Secrets, tokens, API keys
 - Raw internal exception messages
 
-The framework's own fallback follows this rule when `NENE2_NODE_APP_DEBUG` is false: an unhandled error becomes a 500 with the generic detail `An unexpected error occurred.`. Two exceptions to know about:
+The framework's own fallback follows this rule when `NENE2_NODE_APP_DEBUG` is false: an unhandled error becomes a 500 with the generic detail `An unexpected error occurred.`. With `NENE2_NODE_APP_DEBUG=true` (the default outside production), the 500 `detail` carries `Error.message`.
 
-- With `NENE2_NODE_APP_DEBUG=true` (the default outside production), the 500 `detail` carries `Error.message`.
-- `runTransaction()` turns any non-`DomainError` thrown inside the transaction into `TransactionAbortedError`, whose 422 response puts the original error message in `detail` and `reason` — including raw database driver text such as `no such table: orders`. See [transactions.md](transactions.md).
+`runTransaction()` follows the rule too: an unexpected error inside the transaction (for example a driver error such as `no such table: orders`) becomes a 422 `transaction-aborted` whose `detail` and `reason` are the fixed text `The transaction was rolled back.`. The original error stays in `cause` for logging. See [transactions.md](transactions.md).
 
 ## Logging
 

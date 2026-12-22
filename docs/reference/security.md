@@ -247,12 +247,22 @@ Checks the URL without DNS lookups:
 
 - `invalid_url` — `new URL(url)` fails.
 - `blocked_scheme` — the scheme is not in `allowedSchemes`.
-- `blocked_host` — empty host, `localhost` or `*.localhost`, or an IP literal in a blocked range.
-  IPv4 literals are also recognised in decimal and hex forms (for example `2130706433`, `0x7f000001`).
+- `blocked_host` — empty host, `localhost` or `*.localhost` (with or without a trailing dot), or an
+  IP literal in a blocked range. IPv4 literals are also recognised in decimal and hex forms (for
+  example `2130706433`, `0x7f000001`); octal and short forms (`0177.0.0.1`, `127.1`) are turned into
+  dotted form by the URL parser. IPv6 literals are parsed, so non-canonical spellings such as
+  `0:0:0:0:0:0:0:1` are classified like `::1`.
 
-Blocked ranges: IPv4 `0.0.0.0/8`, `10.0.0.0/8`, `127.0.0.0/8`, `169.254.0.0/16`, `172.16.0.0/12`,
-`192.168.0.0/16`; IPv6 `::`, `::1`, `fe80::/10`, `fc00::/7`, and IPv4-mapped addresses (`::ffff:…`)
-in the blocked IPv4 ranges.
+Blocked ranges:
+
+- IPv4: `0.0.0.0/8`, `10.0.0.0/8`, `100.64.0.0/10`, `127.0.0.0/8`, `169.254.0.0/16`,
+  `172.16.0.0/12`, `192.0.0.0/24`, `192.168.0.0/16`, `198.18.0.0/15`, and everything from
+  `224.0.0.0` up (multicast, reserved, broadcast).
+- IPv6: `::`, `::1`, `fe80::/10`, `fc00::/7`, `ff00::/8` (multicast), `2001:db8::/32`,
+  `2001::/32` (Teredo), `100::/64`, `64:ff9b:1::/48`.
+- IPv6 that embeds an IPv4 address in a blocked IPv4 range: IPv4-mapped `::ffff:a.b.c.d`,
+  IPv4-compatible `::a.b.c.d`, IPv4-translated `::ffff:0:a.b.c.d`, NAT64 `64:ff9b::/96` and
+  6to4 `2002::/16`. With a public embedded IPv4 these pass.
 
 A public host name that resolves to a private address passes this check. Use
 [`checkUrlSafetyAsync()`](#checkurlsafetyasync) with `resolve` to cover that case.
@@ -296,8 +306,9 @@ reason as the code when `checkUrlSafety()` fails. It does not resolve DNS.
 function isPrivateIp(ip: string): boolean;
 ```
 
-`true` when `ip` is an IPv4 or IPv6 address in a blocked range listed above. A decimal or hex IPv4
-form is normalised first. Any other string returns `false`.
+`true` when `ip` is an IPv4 or IPv6 address in a blocked range listed above. Decimal, hex, octal
+and short IPv4 forms (`2130706433`, `0x7f000001`, `0177.0.0.1`, `127.1`) are normalised first. Any
+other string returns `false`.
 
 ### `normaliseIpv4`
 

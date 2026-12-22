@@ -167,18 +167,19 @@ Record the event and apply the transition in one transaction. Inserting the even
 import {
   ValidationException,
   classifyDatabaseError,
+  parseJsonObjectBody,
   runTransaction,
   utcNowIso,
 } from '@hideyukimori/nene2-framework';
 
 app.post('/webhooks/payment', async (c) => {
-  // Malformed JSON from c.req.json() would otherwise become a 500.
-  let body: { event_id?: unknown; event_type?: unknown; data?: { payment_id?: unknown } };
-  try {
-    body = await c.req.json();
-  } catch {
-    throw ValidationException.single('body', 'Body must be valid JSON', 'invalid_json');
-  }
+  // An empty, malformed or non-object body → 400 invalid-json
+  // (c.req.json() would turn malformed JSON into a 500).
+  const body = (await parseJsonObjectBody(c.req.raw)) as {
+    event_id?: unknown;
+    event_type?: unknown;
+    data?: { payment_id?: unknown };
+  };
   const eventId = body.event_id;
   const eventType = body.event_type;
   const externalId = body.data?.payment_id;

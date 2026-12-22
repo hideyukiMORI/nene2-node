@@ -65,12 +65,12 @@ In `src/book/register-book-routes.ts`, accept the middleware as a dependency and
 ```typescript
 import {
   bearerTokenMiddleware,
+  parseJsonObjectBody,
   parsePaginationQuery,
   ResourceNotFoundError,
   type Nene2App,
 } from '@hideyukimori/nene2-framework';
 
-import { readJsonObject } from '../http/read-json-object.js';
 import { bookToJSON } from './book.js';
 import type { BookRepository } from './book-repository.js';
 import {
@@ -107,7 +107,7 @@ export function registerBookRoutes(app: Nene2App['app'], deps: BookRoutesDeps): 
   });
 
   app.post('/books', deps.requireAuth, async (c) => {
-    const input = validateCreateBookBody(await readJsonObject(c.req.raw));
+    const input = validateCreateBookBody(await parseJsonObjectBody(c.req.raw));
     const book = await createBook.execute(input);
     return c.json(bookToJSON(book), 201, { Location: `/books/${String(book.id)}` });
   });
@@ -130,7 +130,6 @@ Then build the middleware in `src/app.ts`. `includePaths: ['/']` makes it apply 
 import {
   bearerTokenMiddleware,
   createApp,
-  createProblemDetailsFactory,
   loadAppSettings,
   type AppSettings,
   type Nene2App,
@@ -141,7 +140,6 @@ import type { BookRepository } from './book/book-repository.js';
 import { InMemoryBookRepository } from './book/in-memory-book-repository.js';
 import { registerBookRoutes } from './book/register-book-routes.js';
 import { SqlBookRepository } from './book/sql-book-repository.js';
-import { createInvalidJsonHandler } from './http/read-json-object.js';
 import { buildTokenVerifier } from './token-verifier.js';
 
 export interface BuildAppOptions {
@@ -152,12 +150,7 @@ export async function buildApp(
   settings: AppSettings = loadAppSettings(),
   options: BuildAppOptions = {},
 ): Promise<Nene2App> {
-  const problems = createProblemDetailsFactory(settings.problemDetailsBaseUrl);
-  const nene2 = await createApp({
-    settings,
-    includeExamples: false,
-    domainHandlers: [createInvalidJsonHandler(problems)],
-  });
+  const nene2 = await createApp({ settings, includeExamples: false });
 
   const repository: BookRepository =
     nene2.database !== undefined

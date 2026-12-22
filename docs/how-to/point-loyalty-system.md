@@ -136,7 +136,7 @@ async function spend(userId: string, amount: number, description: string) {
 
 `InsufficientPointsError` extends `DomainError`, so `runTransaction` rethrows it unchanged. Register a handler for it (for example `createSimpleDomainHandler(problems, { ExceptionClass: InsufficientPointsError, problemType: 'insufficient-points', title: 'Insufficient Points', status: 409 })` in `createApp({ domainHandlers })`, see [Errors](../reference/errors.md)); otherwise it becomes a `500`.
 
-`classifyDatabaseError()` only recognises UNIQUE and FOREIGN KEY violations. A CHECK violation inside `runTransaction` is answered with `422 transaction-aborted`, and its `detail` carries the database driver's error message, so do not rely on the CHECK constraint for the normal error path.
+`classifyDatabaseError()` only recognises UNIQUE and FOREIGN KEY violations. A CHECK violation inside `runTransaction` is answered with `422 transaction-aborted` and the generic detail `The transaction was rolled back.`, which tells the client nothing useful, so do not rely on the CHECK constraint for the normal error path.
 
 ## Per-transaction earn cap
 

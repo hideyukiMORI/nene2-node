@@ -65,6 +65,7 @@ import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import {
   ValidationException,
   classifyDatabaseError,
+  parseJsonObjectBody,
   problemDetailsFromContext,
   utcNowIso,
 } from '@hideyukimori/nene2-framework';
@@ -119,7 +120,7 @@ app.post('/payments', async (c) => {
   // Process the payment
   let result: Record<string, unknown>;
   try {
-    result = await processPayment(await c.req.json());
+    result = await processPayment(await parseJsonObjectBody(c.req.raw));
   } catch (err) {
     // Release the key so the client can retry
     await executor.execute('DELETE FROM idempotency_keys WHERE idempotency_key = ?', [key]);
