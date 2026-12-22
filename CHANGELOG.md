@@ -11,6 +11,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 
 ## [Unreleased]
 
+_No changes yet._
+
+## [0.3.2] - 2026-12-22
+
 ### Security
 
 - `idempotencyMiddleware` scopes stored responses to the caller. The cache key now includes a
@@ -41,6 +45,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 - `idempotencyMiddleware` storage keys are now `scope:method:path:key` with each part
   URI-encoded (was `method:path:key`). `IdempotencyStorage` / `IdempotencyRecord` are
   unchanged, so custom storages keep working (#199).
+- Development dependencies: `vitest` and `@vitest/coverage-v8` 4.1.12 (`@vitest/mocker`
+  advisory; development only, the published package is unaffected).
 
 ## [0.3.1] - 2026-12-22
 
