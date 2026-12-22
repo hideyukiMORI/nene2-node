@@ -1,40 +1,36 @@
 # API stability
 
 Stability tiers for the public exports of `@hideyukimori/nene2-framework`
-(everything re-exported from `src/index.ts`). This is the single source of truth
-that tells contributors — human or AI — what may be changed freely versus what is
-frozen. Part of [ADR 0003](adr/0003-ai-velocity-hardening.md) (Phase 9 B4).
+(everything exported from the package entry point). This page tells users and
+contributors what may change freely versus what is treated as frozen.
 
-`tests/api/stability.test.ts` enforces that every name listed under
-**Experimental** below is a real export; combined with the API-surface snapshot
-(`tests/api/public-surface.test.ts`), a new export cannot land unnoticed — the
-snapshot diff forces a reviewer to assign its tier here.
+The test suite checks that every name listed under **Experimental** below is a
+real export, and keeps a snapshot of the whole export list, so a new export
+cannot land without being assigned a tier here.
 
 ## Tiers
 
-| Tier             | Meaning                                                                                        |
-| ---------------- | ---------------------------------------------------------------------------------------------- |
-| **Stable**       | Long-standing core. Changing the signature/behaviour is **breaking** — needs `0.2.0` + an ADR. |
-| **Experimental** | Added recently (v0.1.26 deep-FT phase). May change in a patch release while the shape settles. |
+| Tier             | Meaning                                                                                                                           |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **Stable**       | Long-standing core. Changing the signature/behaviour is **breaking** — only in a minor (0.x) release, announced in the changelog. |
+| **Experimental** | Added recently. May change in a patch release while the shape settles.                                                            |
 
 > **0.x caveat:** under `0.x`, _any_ change requiring downstream edits is breaking
 > (SemVer 0.x). "Stable" here means "treated as frozen; don't churn it"; planned
-> breaking changes are tracked in
-> [`milestones/semver-0.2.0-breaking-inventory.md`](milestones/semver-0.2.0-breaking-inventory.md).
+> breaking changes are collected and shipped together in a minor release, with
+> the changelog listing what to change.
 
 ## Stable
 
-Everything exported from `src/index.ts` **except** the Experimental list below.
-The authoritative export inventory is the committed snapshot
-`tests/api/__snapshots__/public-surface.test.ts.snap`. Treat these as frozen;
-route intended breaking changes through the 0.2.0 inventory + an ADR.
+Everything exported from the package **except** the Experimental list below.
+Treat these as frozen.
 
 ## Experimental
 
-Surface whose API shape may still adjust; iterate freely until promoted. Most of
-the v0.1.26 deep-FT helpers (FT178–187) were **promoted to Stable in 0.2.0** —
-they shipped unchanged across the 0.1.26 → 0.2.0 cycle and are fully tested. What
-remains Experimental:
+Surface whose API shape may still adjust; iterate freely until promoted. Most
+helpers added in 0.1.26 were **promoted to Stable in 0.2.0** — they shipped
+unchanged across the 0.1.26 → 0.2.0 cycle and are fully tested. What remains
+Experimental:
 
 ### Concurrency — Redis lock adapter
 
@@ -55,8 +51,6 @@ itself is the newly-added adapter and stays Experimental for one release cycle.
   `escapeLikePattern`.
 - **post-0.2.0:** the distributed-lock cluster (interface hardened to atomic
   acquire; validated by `RedisLockStorage`).
-
-See the surface snapshot for the full Stable list.
 
 ## Promotion
 

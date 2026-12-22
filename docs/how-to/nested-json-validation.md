@@ -1,3 +1,7 @@
+---
+category: api-design
+---
+
 # How-to: nested JSON validation with error paths
 
 When a request body contains nested arrays (e.g. order line items), validation
@@ -6,15 +10,24 @@ errors should identify exactly which element failed (`items.0.product_id`) and
 `createValidationCollector` makes this ergonomic on top of the existing
 `ValidationError` / `ValidationException`.
 
-> Parity: PHP NENE2 FT322 (`nestedlog`). node FT182.
-
 ## Usage
 
 ```ts
-import { createValidationCollector } from '@hideyukimori/nene2-framework';
+import { ValidationException, createValidationCollector } from '@hideyukimori/nene2-framework';
 
 app.post('/orders', async (c) => {
-  const body = await c.req.json();
+  // c.req.json() throws a SyntaxError on malformed JSON, which the framework
+  // answers with 500. Turn it (and non-object bodies) into a 422 yourself.
+  let body: any;
+  try {
+    body = await c.req.json();
+  } catch {
+    throw ValidationException.single('body', 'Body must be valid JSON', 'invalid_json');
+  }
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+    throw ValidationException.single('body', 'Body must be a JSON object', 'invalid_type');
+  }
+
   const v = createValidationCollector();
 
   // top-level
@@ -28,8 +41,12 @@ app.post('/orders', async (c) => {
   }
 
   // nested — scope() prefixes the field path with the array index
-  items.forEach((item, i) => {
+  items.forEach((item: any, i: number) => {
     const iv = v.scope(`items.${i}`);
+    if (typeof item !== 'object' || item === null) {
+      iv.add('item', 'must be an object', 'invalid_type');
+      return;
+    }
     if (!Number.isInteger(item.product_id) || item.product_id < 1) {
       iv.add('product_id', 'must be an integer >= 1', 'min_value');
     }
@@ -47,14 +64,15 @@ app.post('/orders', async (c) => {
 });
 ```
 
-A bad payload produces a single response listing each precise path:
+A bad payload produces a single response listing each precise path (other Problem Details members omitted):
 
 ```json
 {
+  "status": 422,
   "errors": [
-    { "field": "customer", "code": "required" },
-    { "field": "items.0.product_id", "code": "min_value" },
-    { "field": "items.1.quantity", "code": "min_value" }
+    { "field": "customer", "message": "customer is required", "code": "required" },
+    { "field": "items.0.product_id", "message": "must be an integer >= 1", "code": "min_value" },
+    { "field": "items.1.quantity", "message": "must be an integer >= 1", "code": "min_value" }
   ]
 }
 ```

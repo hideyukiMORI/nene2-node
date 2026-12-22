@@ -3,19 +3,28 @@
 Inbound webhooks should verify HMAC before parsing JSON.
 
 ```ts
-import { computeWebhookSignature, webhookSignatureMiddleware } from '@hideyukimori/nene2-framework';
+import { createApp, webhookSignatureMiddleware } from '@hideyukimori/nene2-framework';
+
+const { app, problems } = await createApp();
 
 app.use(
   '/webhooks/*',
   webhookSignatureMiddleware(problems, {
-    secret: process.env.WEBHOOK_SECRET!,
+    secret: process.env['WEBHOOK_SECRET'] ?? '',
     protectedPaths: ['/webhooks'],
   }),
 );
+
+app.post('/webhooks/payments', async (c) => {
+  const event: unknown = await c.req.json(); // body is still readable after verification
+  return c.json({ received: true });
+});
 ```
 
-Clients send header **`X-Webhook-Signature-256: sha256=<hex>`** where hex is `computeWebhookSignature(rawBody, secret)`.
+Clients send header **`X-Webhook-Signature-256: sha256=<hex>`** (a bare hex value is accepted too) where hex is `computeWebhookSignature(rawBody, secret)` — HMAC-SHA256 of the raw body. Rename the headers with `headerName` / `timestampHeaderName` to match your provider.
 
-With **`X-Webhook-Timestamp`** (Unix seconds), the signed payload is `${timestamp}.${body}` and requests older than `maxTimestampSkewSeconds` (default **300**) are rejected (replay protection, FT143).
+With **`X-Webhook-Timestamp`** (Unix seconds), the signed payload is `${timestamp}.${body}` (`computeWebhookSignature(rawBody, secret, timestamp)`) and requests older or newer than `maxTimestampSkewSeconds` (default **300**; `0` disables the check) are rejected. This replay protection applies only when the sender includes the timestamp: a request without the timestamp header is verified against the body alone and has no age limit.
 
-Invalid or missing signatures return **401** Problem Details.
+`protectedPaths` (default `['/webhooks']`) matches each path itself and everything below it. Invalid or missing signatures, and timestamps outside the window, return **401** Problem Details.
+
+Make sure `secret` is not empty: the middleware does not reject an empty secret, and anyone can compute an HMAC with it.

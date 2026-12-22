@@ -1,13 +1,15 @@
+---
+category: getting-started
+---
+
 # Quickstart — new Node API project
 
 Install `@hideyukimori/nene2-framework` when you **build and run** a NENE2-compatible API server on Node.js. If you only **call** an existing API, use [nene2-js](https://github.com/hideyukiMORI/nene2-js) instead.
 
-Validated by FT67 greenfield install sandbox.
-
 ## Prerequisites
 
-- Node.js **24+** (LTS)
-- npm **11+**
+- Node.js **24** (the package declares `node >=24 <25`)
+- npm **11** (`npm >=11 <12`)
 
 ## Steps
 
@@ -43,24 +45,26 @@ curl -s http://localhost:3000/health
 
 ## Environment
 
-Copy variables from [environment-variables.md](../development/environment-variables.md). Example:
+`loadAppSettings()` reads `process.env`; the framework does not load `.env` files, so export the variables in your shell or process manager (or use `node --env-file=.env`). The full list is in [environment-variables.md](../development/environment-variables.md). Example:
 
 ```bash
 NENE2_NODE_APP_ENV=local
-NENE2_NODE_PORT=3000
-# SQLite (default local):
+# No database is used unless NENE2_NODE_DATABASE_URL is set. SQLite:
 # NENE2_NODE_DATABASE_URL=file:./var/app.sqlite
 # MySQL: mysql://user:pass@localhost:3306/dbname
 # PostgreSQL: postgresql://user:pass@localhost:5432/dbname
 ```
 
-`createApp()` is **async** — it connects to the database, runs example schema bootstrap, and registers the database health check when `NENE2_NODE_DATABASE_URL` is set.
+The listen port is whatever you pass to `serve()`; `createApp()` does not read a port variable.
 
-**Example routes:** `/examples/notes` and `/examples/tags` require Bearer JWT and scope rows to JWT `sub` when examples are enabled. In production, set `NENE2_NODE_INCLUDE_EXAMPLES=false` (default) or `createApp({ includeExamples: false })` — see [commercial-readiness.md](../development/commercial-readiness.md).
+`createApp()` is **async** — when `NENE2_NODE_DATABASE_URL` is set it connects to the database, creates the example `notes` and `tags` tables if they do not exist (this happens even when the example routes are disabled), and registers the database health check.
+
+**Example routes:** `/examples/notes` and `/examples/tags` require Bearer JWT and scope rows to JWT `sub` when examples are enabled. Examples are **enabled by default** unless `NENE2_NODE_APP_ENV=production`; turn them off explicitly with `NENE2_NODE_INCLUDE_EXAMPLES=false` or `createApp({ includeExamples: false })` in any deployed environment — see [production-deployment.md](../development/production-deployment.md).
 
 **App-owned tables:** reuse the same pool via `nene2.database.queryExecutor` (do not call `createDatabaseRuntime()` again with the same URL):
 
 ```typescript
+const settings = loadAppSettings();
 const nene2 = await createApp({ settings });
 const executor = nene2.database?.queryExecutor;
 // run your DDL / repositories, then mount routes on nene2.app
@@ -81,12 +85,8 @@ const nene2 = await createApp({
 
 **Production schema:** use your own migration tool for business tables — see [database-migrations.md](../development/database-migrations.md). Example bootstrap is not a migrator.
 
-## Reference sandbox
-
-Reproducible sibling repo path: `../nene2-node-FT/ft067-greenfield-install/` (not published on npm).
-
 ## References
 
-- [README.md](../../README.md) — sibling repos and clone requirements
-- [local-development.md](../development/local-development.md)
-- [package-exports.md](../development/package-exports.md)
+- [environment-variables.md](../development/environment-variables.md)
+- [composition-root.md](../development/composition-root.md)
+- [production-deployment.md](../development/production-deployment.md)

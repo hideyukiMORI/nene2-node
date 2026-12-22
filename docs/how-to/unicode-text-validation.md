@@ -1,10 +1,12 @@
+---
+category: api-design
+---
+
 # How-to: Unicode-safe text validation
 
 Text length limits must count **Unicode code points**, not bytes or UTF-16
 units, and null bytes must be rejected. `validateTextField` does both and
 composes with the validation collector.
-
-> Parity: PHP NENE2 FT345 (`unicodelog`). node FT184.
 
 ## The JavaScript pitfall
 
@@ -24,11 +26,17 @@ This is the exact analogue of PHP `strlen` vs `mb_strlen`. Always use
 import { createValidationCollector, validateTextField } from '@hideyukimori/nene2-framework';
 
 app.post('/profiles', async (c) => {
+  // Malformed JSON makes c.req.json() throw (→ 500); see
+  // nested-json-validation.md for turning it into a 422.
   const body = await c.req.json();
   const v = createValidationCollector();
 
   validateTextField(v, 'name', body.name, { min: 1, max: 50 });
-  validateTextField(v, 'bio', body.bio, { max: 500 }); // optional (min 0)
+  // A missing value is not a string, so it fails with `invalid_type` even
+  // without `min`. Skip the call for optional fields that were not sent.
+  if (body.bio !== undefined) {
+    validateTextField(v, 'bio', body.bio, { max: 500 }); // may be empty
+  }
   v.throwIfAny(); // → 422 with every failure
 
   // … all text fields are within code-point limits and null-byte-free
@@ -37,13 +45,13 @@ app.post('/profiles', async (c) => {
 
 ## Rules and codes
 
-| Condition               | Code           |
-| ----------------------- | -------------- |
-| not a string            | `invalid_type` |
-| contains `U+0000`       | `null_byte`    |
-| empty and `min >= 1`    | `required`     |
-| fewer than `min` points | `too_short`    |
-| more than `max` points  | `too_long`     |
+| Condition                                | Code           |
+| ---------------------------------------- | -------------- |
+| not a string (including a missing field) | `invalid_type` |
+| contains `U+0000`                        | `null_byte`    |
+| empty and `min >= 1`                     | `required`     |
+| fewer than `min` points                  | `too_short`    |
+| more than `max` points                   | `too_long`     |
 
 ## Accepted input (no normalisation)
 
@@ -57,6 +65,9 @@ validateTextField(v, 'name', 'André García 鈴木', { max: 100 }); // ✅ mixe
 A ZWJ emoji like `👨‍👩‍👧` counts as **5 code points** (not 1 grapheme cluster) —
 `countCodePoints` does not collapse grapheme clusters. Store and return text
 verbatim; do not `normalize()` user input unless your domain requires it.
+
+`validateTextField` does not trim: a name of three spaces passes `{ min: 1 }`.
+Check `value.trim()` yourself if blank-looking input must be rejected.
 
 ## Why reject null bytes
 

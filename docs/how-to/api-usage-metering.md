@@ -1,3 +1,7 @@
+---
+category: product
+---
+
 # API Usage Metering
 
 Per-user daily quota enforcement with append-only usage events. Quota check before processing; per-endpoint breakdown for dashboards and billing.
@@ -72,6 +76,51 @@ async function checkAndRecordUsage(userId: string, endpoint: string): Promise<vo
 }
 ```
 
+Reading the count and then inserting is not atomic: concurrent requests from the same user can each see `used < limit` and go a few calls over the quota. That is usually acceptable for metering; if the limit must be exact, run the check and insert inside one transaction with a row lock on the user's `quotas` row.
+
+## Mapping `QuotaExceededError` to 429
+
+The framework does not ship a quota error, so define one and register a handler for it. Without the handler the error falls through to a 500:
+
+```ts
+import {
+  createApp,
+  createProblemDetailsFactory,
+  createSimpleDomainHandler,
+  DomainError,
+  loadAppSettings,
+} from '@hideyukimori/nene2-framework';
+
+class QuotaExceededError extends DomainError {
+  constructor(
+    readonly used: number,
+    readonly limit: number,
+  ) {
+    super(`Daily quota of ${String(limit)} calls exceeded`);
+    this.name = 'QuotaExceededError';
+  }
+}
+
+const settings = loadAppSettings();
+const problems = createProblemDetailsFactory(settings.problemDetailsBaseUrl);
+
+const { app } = await createApp({
+  settings,
+  bearerIncludePaths: ['/quotas', '/quota-check', '/usage'],
+  domainHandlers: [
+    createSimpleDomainHandler(problems, {
+      ExceptionClass: QuotaExceededError,
+      problemType: 'too-many-requests',
+      title: 'Too Many Requests',
+      status: 429,
+      detailFromError: (error) => error.message,
+    }),
+  ],
+});
+```
+
+`bearerIncludePaths` makes the bearer middleware populate `authClaims` (and so the JWT `sub` for `authSubFromContext(c.get('authClaims'))`) on these routes.
+
 ## Per-endpoint breakdown
 
 ```ts
@@ -119,8 +168,9 @@ c.header(
 
 ## Framework features used
 
-| Feature          | Import                |
-| ---------------- | --------------------- |
-| JWT sub          | `authSubFromContext`  |
-| Admin role check | `c.get('authClaims')` |
-| UTC timestamps   | `utcNowIso`           |
+| Feature          | Import                                     |
+| ---------------- | ------------------------------------------ |
+| JWT sub          | `authSubFromContext`                       |
+| Admin role check | `c.get('authClaims')`                      |
+| 429 mapping      | `createSimpleDomainHandler`, `DomainError` |
+| UTC timestamps   | `utcNowIso`                                |

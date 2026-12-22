@@ -1,6 +1,6 @@
 # API Error Response Policy
 
-Public JSON API errors use **RFC 9457 Problem Details**, aligned with NENE2 `docs/development/api-error-responses.md`.
+Public JSON API errors use **RFC 9457 Problem Details**, with the same shapes and problem types as the PHP [NENE2](https://github.com/hideyukiMORI/NENE2) framework.
 
 ## Position
 
@@ -9,7 +9,7 @@ API errors are **contracts**. They must be stable, documented in OpenAPI, and sa
 ## Response format
 
 - `Content-Type: application/problem+json`
-- Single factory: `createProblemDetailsFactory()` in `src/http/problem-details.ts` — do not build Problem Details ad hoc in handlers.
+- Single factory: `createProblemDetailsFactory()` (exported) — do not build Problem Details JSON by hand in handlers.
 
 ### Base shape
 
@@ -53,7 +53,7 @@ Each entry matches `ValidationError.toJSON()`:
 
 ## Problem `type` URIs
 
-Canonical pattern (from NENE2):
+Canonical pattern (the default base URL, overridable with `PROBLEM_DETAILS_BASE_URL`):
 
 ```text
 https://nene2.dev/problems/{problem-name}
@@ -67,7 +67,7 @@ Examples:
 - `https://nene2.dev/problems/forbidden`
 - `https://nene2.dev/problems/internal-server-error`
 
-Do not change canonical URIs after clients depend on them without a compatibility decision (Issue + CHANGELOG).
+Treat these URIs as part of your API contract: once clients depend on a `type`, do not change it without a versioned, announced change.
 
 ## Validation failures
 
@@ -78,7 +78,7 @@ Status **422** (or status defined in OpenAPI for the operation). Type `validatio
   "type": "https://nene2.dev/problems/validation-failed",
   "title": "Validation Failed",
   "status": 422,
-  "detail": "The request body contains invalid values.",
+  "detail": "The request contains invalid values.",
   "errors": [
     {
       "field": "title",
@@ -108,22 +108,58 @@ Each item requires `field`, `message`, and `code` (stable machine-readable Engli
 - Secrets, tokens, API keys
 - Raw internal exception messages
 
+The framework's own fallback follows this rule when `NENE2_NODE_APP_DEBUG` is false: an unhandled error becomes a 500 with the generic detail `An unexpected error occurred.`. Two exceptions to know about:
+
+- With `NENE2_NODE_APP_DEBUG=true` (the default outside production), the 500 `detail` carries `Error.message`.
+- `runTransaction()` turns any non-`DomainError` thrown inside the transaction into `TransactionAbortedError`, whose 422 response puts the original error message in `detail` and `reason` — including raw database driver text such as `no such table: orders`. See [transactions.md](transactions.md).
+
 ## Logging
 
-- Log unexpected errors with request id (`requestLoggingMiddleware`).
+- `requestLoggingMiddleware` (installed by `createApp()`) writes one JSON line per request with the request id and the final status, so a 500 shows up there.
+- The error itself is printed to stderr only when `NENE2_NODE_APP_DEBUG` is true. With debug off (the production default), the framework does not log the exception or its stack; log in your own code where you can recover context.
 - Never log secrets, passwords, or full auth headers.
 
-## Factory usage (handlers and middleware)
+## Building Problem Details in handlers
 
-Inject `ProblemDetailsFactory` from `createApp()` — do not construct Problem JSON by hand.
+Prefer throwing and letting `createApp()`'s error hook build the response. For validation failures, throw `ValidationException` with `ValidationError` items — the hook answers **422** with `errors[]`:
 
 ```typescript
-// createApp returns problems: ProblemDetailsFactory
-const body = problems.validationFailed(c, errors);
-return c.json(body, 422);
+import { ValidationError, ValidationException } from '@hideyukimori/nene2-framework';
+
+throw new ValidationException([
+  new ValidationError('title', 'Title must not be empty.', 'required'),
+]);
+// or, for one field:
+throw ValidationException.single('title', 'Title must not be empty.', 'required');
 ```
 
-Global hooks in `createApp()` use `resolveHttpError()` and `problemDetailsFromContext()` for uncaught errors and 404.
+When a handler must return a Problem Details response directly, use the `problems` factory returned by `createApp()` with `problemDetailsFromContext()`:
+
+```typescript
+import { createApp, problemDetailsFromContext } from '@hideyukimori/nene2-framework';
+
+const { app, problems } = await createApp();
+
+app.post('/orders/:id/cancel', async (c) => {
+  const order = await orders.findById(c.req.param('id'));
+  if (order?.status === 'shipped') {
+    return problemDetailsFromContext(
+      problems,
+      c,
+      'order-already-shipped',
+      'Order Already Shipped',
+      409,
+      'A shipped order cannot be cancelled.',
+    );
+  }
+  // ...
+  return c.json({ status: 'cancelled' });
+});
+```
+
+For a missing row, throw `ResourceNotFoundError(label, id)` instead: `createApp()` maps it to the standard 404 by default.
+
+`createApp()` installs `resolveHttpError()` as `app.onError` and `problemDetailsFromContext()` as `app.notFound`, so uncaught errors and unknown routes already answer with Problem Details.
 
 ## Testing
 
@@ -137,5 +173,6 @@ Every error path test should assert:
 
 ## References
 
-- NENE2: `../NENE2/docs/development/api-error-responses.md`
-- OpenAPI source: `../NENE2/docs/openapi/openapi.yaml`
+- [error-handling.md](error-handling.md) — how thrown errors map to responses
+- [production-errors.md](production-errors.md) — what clients see in production
+- PHP NENE2: [api-error-responses.md](https://github.com/hideyukiMORI/NENE2/blob/main/docs/development/api-error-responses.md)

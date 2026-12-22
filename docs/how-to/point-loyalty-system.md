@@ -1,3 +1,7 @@
+---
+category: product
+---
+
 # Points / Loyalty System
 
 Earn, spend, and adjust points with idempotent transactions, multi-layer balance protection, and admin-only adjustment. Balance is derived solely from the transaction ledger.
@@ -21,24 +25,34 @@ CREATE TABLE point_transactions (
   type          TEXT    NOT NULL CHECK (type IN ('earn', 'spend', 'adjust', 'expire')),
   amount        INTEGER NOT NULL CHECK (amount > 0),
   balance_after INTEGER NOT NULL CHECK (balance_after >= 0),
+  seq           INTEGER NOT NULL,  -- 1, 2, 3, ... per user
   description   TEXT    NOT NULL,
   reference_id  TEXT    UNIQUE,  -- idempotency key (nullable)
-  created_at    TEXT    NOT NULL
+  created_at    TEXT    NOT NULL,
+  UNIQUE (user_id, seq)
 );
 ```
 
 `CHECK (amount > 0)` prevents zero/negative amounts at the DB level.  
-`CHECK (balance_after >= 0)` prevents the balance going negative at the DB level.
+`CHECK (balance_after >= 0)` stops a single row from recording a negative balance.  
+`UNIQUE (user_id, seq)` is what makes concurrent writes safe: every write reads the latest row, computes the next balance, and inserts with `seq + 1`. If two requests read the same latest row, only one INSERT succeeds; the other fails the UNIQUE constraint and the framework answers `409 Conflict`, so the client retries against the new balance. The CHECK constraint alone does **not** prevent a double spend: two spends that both read a balance of 100 and each spend 80 would both write `balance_after = 20`.
 
 ## Balance from ledger (no separate balance column)
 
 ```ts
-async getBalance(userId: string): Promise<number> {
-  const row = await executor.fetchOne(
-    'SELECT balance_after FROM point_transactions WHERE user_id = ? ORDER BY id DESC LIMIT 1',
+import type { DatabaseQueryExecutor } from '@hideyukimori/nene2-framework';
+
+async function getLatest(
+  db: DatabaseQueryExecutor,
+  userId: string,
+): Promise<{ balance: number; seq: number }> {
+  const row = await db.fetchOne(
+    'SELECT balance_after, seq FROM point_transactions WHERE user_id = ? ORDER BY seq DESC LIMIT 1',
     [userId],
   );
-  return row ? Number(row['balance_after']) : 0;
+  return row
+    ? { balance: Number(row['balance_after']), seq: Number(row['seq']) }
+    : { balance: 0, seq: 0 };
 }
 ```
 
@@ -47,80 +61,109 @@ The latest `balance_after` is the current balance — no separate `users.balance
 ## Idempotent transactions via `reference_id`
 
 ```ts
-async earn(userId: string, amount: number, description: string, referenceId?: string) {
+import { runTransaction, utcNowIso } from '@hideyukimori/nene2-framework';
+
+async function earn(userId: string, amount: number, description: string, referenceId?: string) {
   // Check for existing transaction with same reference
   if (referenceId) {
     const existing = await executor.fetchOne(
       'SELECT id, balance_after FROM point_transactions WHERE reference_id = ?',
       [referenceId],
     );
-    if (existing) return existing;  // idempotent — return original result
+    if (existing) {
+      // idempotent — return original result
+      return { id: Number(existing['id']), balanceAfter: Number(existing['balance_after']) };
+    }
   }
 
-  const balance = await this.getBalance(userId);
-  const balanceAfter = balance + amount;
-
-  return runTransaction(txManager, async (conn) => {
-    const id = await conn.insert(
-      'INSERT INTO point_transactions (user_id, type, amount, balance_after, description, reference_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      [userId, 'earn', amount, balanceAfter, description, referenceId ?? null, utcNowIso()],
+  return runTransaction(transactionManager, async (tx) => {
+    const latest = await getLatest(tx, userId);
+    const balanceAfter = latest.balance + amount;
+    const id = await tx.insert(
+      'INSERT INTO point_transactions (user_id, type, amount, balance_after, seq, description, reference_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      [
+        userId,
+        'earn',
+        amount,
+        balanceAfter,
+        latest.seq + 1,
+        description,
+        referenceId ?? null,
+        utcNowIso(),
+      ],
     );
     return { id, balanceAfter };
   });
 }
 ```
 
-Using `UNIQUE reference_id` as the DB idempotency key. On duplicate insert, `classifyDatabaseError` maps to 409.
+`UNIQUE reference_id` is the DB-level idempotency key. If two requests with the same reference race past the SELECT, the second INSERT violates the constraint and the framework answers `409 Conflict` (`runTransaction` keeps the driver error as `cause`, and the error handler checks it).
 
 ## Multi-layer balance protection
 
 ```ts
-async spend(userId: string, amount: number, description: string) {
-  const balance = await this.getBalance(userId);
+import { DomainError, runTransaction, utcNowIso } from '@hideyukimori/nene2-framework';
 
-  // Layer 1 — application check (fast, user-friendly error)
-  if (balance < amount) throw new InsufficientPointsError(balance, amount);
+export class InsufficientPointsError extends DomainError {
+  constructor(
+    readonly balance: number,
+    readonly requested: number,
+  ) {
+    super(`Insufficient points: balance ${balance}, requested ${requested}`);
+    this.name = 'InsufficientPointsError';
+  }
+}
 
-  return runTransaction(txManager, async (conn) => {
-    const balanceAfter = balance - amount;
+async function spend(userId: string, amount: number, description: string) {
+  return runTransaction(transactionManager, async (tx) => {
+    const latest = await getLatest(tx, userId);
 
-    // Layer 2 — DB CHECK constraint (balance_after >= 0) prevents race condition
-    try {
-      await conn.insert(
-        'INSERT INTO point_transactions (user_id, type, amount, balance_after, ...) VALUES (?, ?, ?, ?, ...)',
-        [userId, 'spend', amount, balanceAfter, ...],
-      );
-    } catch (err) {
-      if (classifyDatabaseError(err) === 'check-violation') {
-        throw new InsufficientPointsError(balance, amount);
-      }
-      throw err;
-    }
+    // Layer 1 — application check (user-friendly error)
+    if (latest.balance < amount) throw new InsufficientPointsError(latest.balance, amount);
+
+    // Layer 2 — UNIQUE (user_id, seq): a concurrent write that read the same
+    // balance makes this INSERT fail → 409, nothing is double-spent.
+    // Layer 3 — CHECK (balance_after >= 0) as a last guard.
+    const balanceAfter = latest.balance - amount;
+    const id = await tx.insert(
+      'INSERT INTO point_transactions (user_id, type, amount, balance_after, seq, description, reference_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      [userId, 'spend', amount, balanceAfter, latest.seq + 1, description, null, utcNowIso()],
+    );
+    return { id, balanceAfter };
   });
 }
 ```
+
+`InsufficientPointsError` extends `DomainError`, so `runTransaction` rethrows it unchanged. Register a handler for it (for example `createSimpleDomainHandler(problems, { ExceptionClass: InsufficientPointsError, problemType: 'insufficient-points', title: 'Insufficient Points', status: 409 })` in `createApp({ domainHandlers })`, see [Errors](../reference/errors.md)); otherwise it becomes a `500`.
+
+`classifyDatabaseError()` only recognises UNIQUE and FOREIGN KEY violations. A CHECK violation inside `runTransaction` is answered with `422 transaction-aborted`, and its `detail` carries the database driver's error message, so do not rely on the CHECK constraint for the normal error path.
 
 ## Per-transaction earn cap
 
 Prevent bulk fraud by capping the maximum earn per single transaction:
 
 ```ts
+import { ValidationError, ValidationException } from '@hideyukimori/nene2-framework';
+
 const MAX_EARN_PER_TX = 10_000;
 if (amount > MAX_EARN_PER_TX) {
   throw new ValidationException([
-    { field: 'amount', message: `max ${MAX_EARN_PER_TX} per transaction` },
+    new ValidationError('amount', `max ${MAX_EARN_PER_TX} per transaction`, 'max_value'),
   ]);
 }
 ```
 
+`ValidationException` takes `ValidationError` instances; plain `{ field, message }` objects make the error handler itself throw, and the client gets a `500`.
+
 ## Framework features used
 
-| Feature                 | Import                                          |
-| ----------------------- | ----------------------------------------------- |
-| JWT sub                 | `authSubFromContext`                            |
-| Admin role check        | `c.get('authClaims')`                           |
-| Atomic earn/spend       | `runTransaction`                                |
-| Idempotency key         | `UNIQUE reference_id` + `classifyDatabaseError` |
-| DB constraint violation | `classifyDatabaseError`                         |
-| UTC timestamps          | `utcNowIso`                                     |
-| Validation              | `ValidationException`, `ValidationError`        |
+| Feature           | Import                                     |
+| ----------------- | ------------------------------------------ |
+| JWT sub           | `authSubFromContext`                       |
+| Admin role check  | `c.get('authClaims')`                      |
+| Atomic earn/spend | `runTransaction`                           |
+| Idempotency key   | `UNIQUE reference_id` → 409                |
+| Concurrent writes | `UNIQUE (user_id, seq)` → 409              |
+| App errors        | `DomainError`, `createSimpleDomainHandler` |
+| UTC timestamps    | `utcNowIso`                                |
+| Validation        | `ValidationException`, `ValidationError`   |

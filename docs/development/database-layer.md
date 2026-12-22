@@ -8,7 +8,7 @@ SQLite (`node:sqlite`), MySQL (`mysql2`), and PostgreSQL (`pg`) via `createDatab
 | ---------------------------- | ------------------------------------------------------ |
 | `DatabaseQueryExecutor`      | Parameterized queries (`SqlParameter`)                 |
 | `SqliteQueryExecutor`        | `node:sqlite` implementation                           |
-| `DatabaseTransactionManager` | `transaction(callback)` boundary                       |
+| `DatabaseTransactionManager` | `transactional(callback)` boundary                     |
 | `SqliteTransactionManager`   | SQLite transactions                                    |
 | `createDatabaseHealthCheck`  | `SELECT 1` probe → degraded `/health`                  |
 | `ensureExamplesSchema`       | Notes + tags tables when `NENE2_NODE_DATABASE_URL` set |
@@ -29,7 +29,7 @@ SQLite (`node:sqlite`), MySQL (`mysql2`), and PostgreSQL (`pg`) via `createDatab
 ## Transactions
 
 ```typescript
-await transactionManager.transaction(async () => {
+await transactionManager.transactional(async (executor) => {
   // multiple executor calls — commit or rollback as a unit
 });
 ```

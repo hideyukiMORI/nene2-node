@@ -14,27 +14,29 @@ High-level mapping for teams moving an example app from the PHP runtime to the N
 
 ## Middleware
 
-See `docs/development/middleware-pipeline.md`. Environment variables use the `NENE2_NODE_*` prefix (see `AppSettings`).
+See [middleware-pipeline.md](development/middleware-pipeline.md). Environment variables mostly use the `NENE2_NODE_*` prefix (see [environment-variables.md](development/environment-variables.md)).
 
 ## Database
 
-| PHP                                   | Node                                                                |
-| ------------------------------------- | ------------------------------------------------------------------- |
-| `DatabaseQueryExecutorInterface`      | `DatabaseQueryExecutor`                                             |
-| `DatabaseTransactionManagerInterface` | `DatabaseTransactionManager`                                        |
-| `PdoDatabaseQueryExecutor`            | `SqliteQueryExecutor` (local/tests; production: inject your driver) |
-| `DatabaseHealthCheck`                 | `createDatabaseHealthCheck()`                                       |
+| PHP                                   | Node                                                                                                         |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `DatabaseQueryExecutorInterface`      | `DatabaseQueryExecutor`                                                                                      |
+| `DatabaseTransactionManagerInterface` | `DatabaseTransactionManager`                                                                                 |
+| `PdoDatabaseQueryExecutor`            | `SqliteQueryExecutor`, `MysqlQueryExecutor`, `PostgresQueryExecutor` (chosen from `NENE2_NODE_DATABASE_URL`) |
+| `DatabaseHealthCheck`                 | `createDatabaseHealthCheck()`                                                                                |
 
-Set `NENE2_NODE_DATABASE_URL=:memory:` or `file:./var/dev.sqlite` for persistent local notes.
+Set `NENE2_NODE_DATABASE_URL` to `mysql://…`, `postgresql://…`, `:memory:`, or `file:./var/dev.sqlite` (persistent local SQLite). `createApp()` then exposes the executor as `database.queryExecutor`.
 
 **Migrations:** PHP NENE2 app schema evolution stays in the PHP runtime / your deployment process. On Node, version **application** schema with your migrator; the framework only bootstraps example `notes`/`tags` tables — see [development/database-migrations.md](development/database-migrations.md).
 
 ## Example domain
 
-| PHP `Nene2\Example\Note` | Node `src/example/note/`                          |
-| ------------------------ | ------------------------------------------------- |
-| `*UseCase` + `*Handler`  | `*UseCase` + `registerNoteRoutes()`               |
-| `PdoNoteRepository`      | `SqliteNoteRepository` + `InMemoryNoteRepository` |
+| PHP `Nene2\Example\Note` | nene2-node                                                                         |
+| ------------------------ | ---------------------------------------------------------------------------------- |
+| `*UseCase` + `*Handler`  | Your use-case functions + routes registered on the `app` returned by `createApp()` |
+| `PdoNoteRepository`      | Your repository class over `DatabaseQueryExecutor`                                 |
+
+The Node package also ships the notes/tags example as built-in routes (`/examples/notes`, `/examples/tags`, enabled by `includeExamples`); its classes are not exported.
 
 ## MCP
 

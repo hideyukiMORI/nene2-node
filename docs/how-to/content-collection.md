@@ -1,3 +1,7 @@
+---
+category: product
+---
+
 # Content Collection
 
 Curated article collection system with public/private visibility, idempotent item add, and position compaction. Demonstrates existence-privacy (IDOR prevention), BOLA ownership checks, and idempotent nested-resource writes.
@@ -40,32 +44,61 @@ CREATE TABLE collection_items (
 Non-public collections return **404** to unauthenticated or non-owner callers on GET. Returning 403 would confirm the collection exists. For mutation routes (PUT/DELETE/POST items) use 403 to signal "permission denied" explicitly.
 
 ```ts
-// In your UseCase or Handler
-const ownerId = authSubFromContext(c); // from nene2-framework
-
-// GET — existence-privacy
-if (!collection.isPublic && collection.ownerId !== ownerId) {
-  throw new CollectionNotFoundError(id); // → 404
-}
-
-// PUT/DELETE/POST items — ownership
-assertResourceOwner(collection.ownerId, ownerId); // → ResourceAccessDeniedError → 403
-```
-
-Register the handler in `createApp`:
-
-```ts
 import {
   assertResourceOwner,
   authSubFromContext,
-  createResourceAccessDeniedHandler,
-  createSimpleDomainHandler,
+  ResourceNotFoundError,
 } from '@hideyukimori/nene2-framework';
 
-// In your wire function
-app.use(createResourceAccessDeniedHandler());
-app.use(createSimpleDomainHandler('collection-not-found', 404, 'Collection not found'));
+// In your handler
+const ownerId = authSubFromContext(c.get('authClaims'));
+
+// GET — existence-privacy
+if (!collection.isPublic && collection.ownerId !== ownerId) {
+  throw new ResourceNotFoundError('collection', id); // → 404
+}
+
+// PUT/DELETE/POST items — ownership
+assertResourceOwner(collection.ownerId, ownerId, 'collection', id); // → ResourceAccessDeniedError → 403
 ```
+
+`ResourceNotFoundError` (404) and `ResourceAccessDeniedError` (403) are mapped by the handlers `createApp` registers by default. Errors you define yourself — here a `CollectionFullError` for the 50-item cap — need a handler passed in `domainHandlers`, otherwise they surface as 500. `authClaims` is only set on paths listed in `bearerIncludePaths`:
+
+```ts
+import {
+  createApp,
+  createProblemDetailsFactory,
+  createSimpleDomainHandler,
+  DomainError,
+  loadAppSettings,
+} from '@hideyukimori/nene2-framework';
+
+class CollectionFullError extends DomainError {
+  constructor() {
+    super('A collection can hold at most 50 items.');
+    this.name = 'CollectionFullError';
+  }
+}
+
+const settings = loadAppSettings();
+const problems = createProblemDetailsFactory(settings.problemDetailsBaseUrl);
+
+const { app } = await createApp({
+  settings,
+  bearerIncludePaths: ['/collections'],
+  domainHandlers: [
+    createSimpleDomainHandler(problems, {
+      ExceptionClass: CollectionFullError,
+      problemType: 'collection-full',
+      title: 'Collection Full',
+      status: 409,
+      detailFromError: (error) => error.message,
+    }),
+  ],
+});
+```
+
+`bearerIncludePaths` requires a valid token for **every** method under the prefix. To keep `GET /collections/:id` open to anonymous callers (public collections), leave that route out of the bearer prefixes and, when an `Authorization` header is present, verify it yourself with the same `TokenVerifier` you give `createApp` (for example `await verifier.verify(token)`) to learn the caller's `sub`.
 
 ## Idempotent item add (201 / 200)
 
@@ -75,8 +108,8 @@ Check for an existing item before inserting. Run the capacity check only for gen
 // CollectionItemUseCase.addItem
 async addItem(collectionId: number, articleId: number, ownerId: string) {
   const collection = await this.repo.findById(collectionId);
-  if (!collection) throw new CollectionNotFoundError(collectionId);
-  assertResourceOwner(collection.ownerId, ownerId);
+  if (!collection) throw new ResourceNotFoundError('collection', collectionId);
+  assertResourceOwner(collection.ownerId, ownerId, 'collection', collectionId);
 
   const existing = await this.repo.findItem(collectionId, articleId);
   if (existing) {
@@ -94,29 +127,34 @@ async addItem(collectionId: number, articleId: number, ownerId: string) {
 In the handler, use the returned `status` directly:
 
 ```ts
-const result = await useCase.addItem(id, body.articleId, authSubFromContext(c));
+const result = await useCase.addItem(id, body.articleId, authSubFromContext(c.get('authClaims')));
 return c.json({ message: 'ok', articleId: result.articleId }, result.status);
 ```
 
 ## Position compact after delete
 
-When an item is removed, shift later positions down to prevent gaps.
+When an item is removed, shift later positions down to prevent gaps. Run the delete and the shift in one transaction so a failure between them cannot leave a gap:
 
 ```ts
-// In SqliteCollectionRepository
+// In SqliteCollectionRepository (transactionManager: nene2.database.transactionManager)
 async removeItem(collectionId: number, articleId: number): Promise<void> {
-  const item = await this.findItem(collectionId, articleId);
-  if (!item) throw new CollectionItemNotFoundError();
+  await runTransaction(this.transactionManager, async (tx) => {
+    const item = await tx.fetchOne(
+      'SELECT position FROM collection_items WHERE collection_id = ? AND article_id = ?',
+      [collectionId, articleId],
+    );
+    if (!item) throw new ResourceNotFoundError('collection item', articleId);
 
-  await this.executor.execute(
-    'DELETE FROM collection_items WHERE collection_id = ? AND article_id = ?',
-    [collectionId, articleId],
-  );
-  // Close the gap
-  await this.executor.execute(
-    'UPDATE collection_items SET position = position - 1 WHERE collection_id = ? AND position > ?',
-    [collectionId, item.position],
-  );
+    await tx.execute('DELETE FROM collection_items WHERE collection_id = ? AND article_id = ?', [
+      collectionId,
+      articleId,
+    ]);
+    // Close the gap
+    await tx.execute(
+      'UPDATE collection_items SET position = position - 1 WHERE collection_id = ? AND position > ?',
+      [collectionId, Number(item['position'])],
+    );
+  });
 }
 ```
 
@@ -134,17 +172,24 @@ app.delete('/collections/:id/items/:articleId', async (c) => {
 
 ## Duplicate-add as 409 (alternative via DB constraint)
 
-If you prefer to let the DB enforce uniqueness and return 409 automatically, use
-`classifyDatabaseError` from nene2-framework which maps UNIQUE violations to 409:
+If you prefer to let the DB enforce uniqueness, simply let the insert throw: the
+framework's error handler runs `classifyDatabaseError` on uncaught errors and
+answers a UNIQUE violation with a generic 409 Problem Details response. To
+customise the response, classify the error yourself — `classifyDatabaseError`
+returns `'unique'`, `'foreign_key'` or `undefined`:
 
 ```ts
 import { classifyDatabaseError } from '@hideyukimori/nene2-framework';
 
 try {
-  await executor.execute('INSERT INTO collection_items ...', [...]);
+  await executor.insert(
+    'INSERT INTO collection_items (collection_id, article_id, position, added_at) VALUES (?, ?, ?, ?)',
+    [id, articleId, position, utcNowIso()],
+  );
 } catch (err) {
-  const kind = classifyDatabaseError(err);
-  if (kind === 'unique-violation') return c.json({ error: 'already added' }, 409);
+  if (classifyDatabaseError(err) === 'unique') {
+    return c.json({ message: 'already added', articleId }, 200);
+  }
   throw err;
 }
 ```
@@ -155,11 +200,12 @@ don't need to distinguish new vs. already-added.
 
 ## Framework features used
 
-| Feature                        | Import                              |
-| ------------------------------ | ----------------------------------- |
-| JWT sub extraction             | `authSubFromContext`                |
-| BOLA ownership check           | `assertResourceOwner`               |
-| 403 handler                    | `createResourceAccessDeniedHandler` |
-| UNIQUE violation → 409         | `classifyDatabaseError`             |
-| UTC timestamp                  | `utcNowIso`                         |
-| Transaction (delete + compact) | `runTransaction`                    |
+| Feature                        | Import                                                                  |
+| ------------------------------ | ----------------------------------------------------------------------- |
+| JWT sub extraction             | `authSubFromContext`                                                    |
+| BOLA ownership check           | `assertResourceOwner`                                                   |
+| 403 / 404 errors               | `ResourceAccessDeniedError`, `ResourceNotFoundError` (default handlers) |
+| Custom error → status          | `createSimpleDomainHandler`                                             |
+| UNIQUE violation → 409         | `classifyDatabaseError`                                                 |
+| UTC timestamp                  | `utcNowIso`                                                             |
+| Transaction (delete + compact) | `runTransaction`                                                        |

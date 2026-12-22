@@ -1,3 +1,7 @@
+---
+category: product
+---
+
 # A/B Testing (Deterministic Variant Assignment)
 
 Controlled experiments with weighted variant assignment using a deterministic `crc32`-based bucket, lifecycle state machine (`draft → active → stopped`), and conversion event tracking.
@@ -85,11 +89,8 @@ if (!VALID_TRANSITIONS[current]?.includes(requested)) {
 The same user must always be assigned the same variant — use `crc32` for a reproducible, stateless bucket:
 
 ```ts
-import { createHash } from 'node:crypto';
-
 function crc32(str: string): number {
-  // Use a simple CRC32 implementation or the hash approach:
-  // Convert to unsigned 32-bit via >>> 0
+  // Standard CRC-32 (IEEE polynomial); `>>> 0` keeps the result an unsigned 32-bit integer
   let crc = 0xffffffff;
   for (const char of Buffer.from(str)) {
     crc ^= char;
@@ -117,7 +118,7 @@ function assignVariant(
 }
 ```
 
-**Idempotent assign:** check for an existing assignment before computing:
+**Idempotent assign:** check for an existing assignment before computing. `userId` is the JWT `sub` — `authSubFromContext(c.get('authClaims'))` — which is only set when `/experiments` is listed in `createApp({ bearerIncludePaths: ['/experiments'] })`:
 
 ```ts
 const existing = await repo.findAssignment(experimentId, userId);

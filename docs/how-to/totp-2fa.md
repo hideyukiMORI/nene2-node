@@ -1,3 +1,7 @@
+---
+category: auth
+---
+
 # TOTP Two-Factor Authentication (RFC 6238)
 
 Google Authenticator–compatible TOTP with secret generation, code verification, replay-attack prevention via used time-step table, and brute-force lockout.
@@ -77,9 +81,9 @@ function verifyCode(base32Secret: string, code: string, window = 1): number | nu
 
 The `window` of ±1 allows for clock skew of up to 30 seconds.
 
-## Base32 decode
+## Base32 encode / decode
 
-RFC 4648 Base32 (alphabet `A–Z 2–7`):
+RFC 4648 Base32 (alphabet `A–Z 2–7`, no padding, as authenticator apps expect):
 
 ```ts
 function base32Decode(input: string): Buffer {
@@ -100,16 +104,40 @@ function base32Decode(input: string): Buffer {
   }
   return Buffer.from(output);
 }
+
+function base32Encode(bytes: Buffer): string {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = 0;
+  let value = 0;
+  let output = '';
+  for (const byte of bytes) {
+    value = (value << 8) | byte;
+    bits += 8;
+    while (bits >= 5) {
+      output += alphabet[(value >>> (bits - 5)) & 31];
+      bits -= 5;
+    }
+  }
+  if (bits > 0) {
+    output += alphabet[(value << (5 - bits)) & 31];
+  }
+  return output;
+}
 ```
 
 ## Replay-attack prevention
 
-After a code is accepted, record the time step to prevent reuse:
+After a code is accepted, record the time step to prevent reuse. Count failures with an atomic `failed_attempts = failed_attempts + 1` in SQL: reading the counter and writing back `+ 1` lets parallel guesses overwrite each other's increments and slip past the lockout.
 
 ```ts
+import { ResourceNotFoundError, classifyDatabaseError, utcNowIso } from '@hideyukimori/nene2-framework';
+
+const MAX_FAILURES = 5;
+const LOCK_MS = 15 * 60 * 1000;
+
 async verify(userId: string, code: string): Promise<boolean> {
   const secret = await repo.findSecret(userId);
-  if (!secret) throw new TotpNotSetupError();
+  if (!secret) throw new ResourceNotFoundError('totp secret', userId); // 404
   if (!secret.isEnabled) throw new TotpNotEnabledError();
 
   // Brute-force lockout
@@ -117,34 +145,88 @@ async verify(userId: string, code: string): Promise<boolean> {
     throw new TotpLockedError(secret.lockedUntil);
   }
 
-  const matchedStep = verifyCode(secret.secret, code);
+  const matchedStep = /^\d{6}$/.test(code) ? verifyCode(secret.secret, code) : null;
 
   if (matchedStep === null) {
-    await repo.incrementFailedAttempts(userId);
+    await executor.execute(
+      'UPDATE totp_secrets SET failed_attempts = failed_attempts + 1 WHERE user_id = ?',
+      [userId],
+    );
     // Lock after 5 failures for 15 minutes
-    if (secret.failedAttempts + 1 >= 5) {
-      const lockedUntil = new Date(Date.now() + 15 * 60 * 1000).toISOString();
-      await repo.setLock(userId, lockedUntil);
-    }
+    await executor.execute(
+      'UPDATE totp_secrets SET locked_until = ?, failed_attempts = 0 WHERE user_id = ? AND failed_attempts >= ?',
+      [new Date(Date.now() + LOCK_MS).toISOString(), userId, MAX_FAILURES],
+    );
     return false;
   }
 
   // Replay prevention: mark time step as used
   try {
-    await executor.execute(
+    await executor.insert(
       'INSERT INTO used_totp_steps (user_id, time_step, used_at) VALUES (?, ?, ?)',
       [userId, matchedStep, utcNowIso()],
     );
   } catch (err) {
-    if (classifyDatabaseError(err) === 'unique-violation') {
+    if (classifyDatabaseError(err) === 'unique') {
       throw new TotpReplayError(); // same code used twice in the same window
     }
     throw err;
   }
 
-  await repo.resetFailedAttempts(userId);
+  await executor.execute('UPDATE totp_secrets SET failed_attempts = 0 WHERE user_id = ?', [userId]);
   return true;
 }
+```
+
+`classifyDatabaseError()` returns `'unique'`, `'foreign_key'` or `undefined`.
+
+`TotpNotEnabledError`, `TotpLockedError` and `TotpReplayError` are your own `DomainError` subclasses. Register a handler for each in `createApp({ domainHandlers })`, or they become `500` responses (see [Errors](../reference/errors.md)):
+
+```ts
+import {
+  DomainError,
+  createApp,
+  createProblemDetailsFactory,
+  createSimpleDomainHandler,
+  loadAppSettings,
+} from '@hideyukimori/nene2-framework';
+
+export class TotpNotEnabledError extends DomainError {}
+export class TotpReplayError extends DomainError {}
+export class TotpLockedError extends DomainError {
+  constructor(readonly lockedUntil: string) {
+    super(`Too many failed attempts; locked until ${lockedUntil}`);
+  }
+}
+
+const settings = loadAppSettings();
+const problems = createProblemDetailsFactory(settings.problemDetailsBaseUrl);
+
+const { app } = await createApp({
+  settings,
+  bearerIncludePaths: ['/users'], // so authSubFromContext() can read the caller
+  domainHandlers: [
+    createSimpleDomainHandler(problems, {
+      ExceptionClass: TotpNotEnabledError,
+      problemType: 'totp-not-enabled',
+      title: 'TOTP Not Enabled',
+      status: 409,
+    }),
+    createSimpleDomainHandler(problems, {
+      ExceptionClass: TotpLockedError,
+      problemType: 'totp-locked',
+      title: 'TOTP Locked',
+      status: 429,
+      detailFromError: (error) => error.message,
+    }),
+    createSimpleDomainHandler(problems, {
+      ExceptionClass: TotpReplayError,
+      problemType: 'totp-replay',
+      title: 'TOTP Code Already Used',
+      status: 401,
+    }),
+  ],
+});
 ```
 
 ## Secret generation
@@ -179,9 +261,9 @@ return { secret, otpAuthUri };
 
 ## Framework features used
 
-| Feature                   | Import                                   |
-| ------------------------- | ---------------------------------------- |
-| JWT sub                   | `authSubFromContext`                     |
-| UNIQUE violation → replay | `classifyDatabaseError`                  |
-| UTC timestamps            | `utcNowIso`                              |
-| Validation                | `ValidationException`, `ValidationError` |
+| Feature                   | Import                                                              |
+| ------------------------- | ------------------------------------------------------------------- |
+| JWT sub                   | `authSubFromContext`                                                |
+| UNIQUE violation → replay | `classifyDatabaseError`                                             |
+| UTC timestamps            | `utcNowIso`                                                         |
+| App errors                | `DomainError`, `createSimpleDomainHandler`, `ResourceNotFoundError` |

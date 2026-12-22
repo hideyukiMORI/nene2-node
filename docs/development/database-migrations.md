@@ -1,13 +1,13 @@
 # Database migrations — app-owned vs framework
 
-**FT71** guidance for production applications using `@hideyukimori/nene2-framework`. Parity stance matches nene2-python: the framework ships **ports and adapters**, not a migration runner.
+Guidance for production applications using `@hideyukimori/nene2-framework`. The framework ships database **ports and adapters** (executors, transaction managers), not a migration runner.
 
 ## Summary
 
-| Layer                    | Who owns schema evolution                                                                                                                                  |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Your business tables** | **Your application** (Prisma, Drizzle, Flyway, dbmate, hand-written SQL, etc.)                                                                             |
-| **Example notes/tags**   | **Framework** — idempotent `CREATE TABLE IF NOT EXISTS` via `ensureExamplesSchema()` / `ensureExamplesSchemaAsync()` when `NENE2_NODE_DATABASE_URL` is set |
+| Layer                    | Who owns schema evolution                                                                                          |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| **Your business tables** | **Your application** (Prisma, Drizzle, Flyway, dbmate, hand-written SQL, etc.)                                     |
+| **Example notes/tags**   | **Framework** — idempotent `CREATE TABLE IF NOT EXISTS` (internal bootstrap) when `NENE2_NODE_DATABASE_URL` is set |
 
 Do **not** treat `createApp()` schema bootstrap as a replacement for production migrations.
 
@@ -15,15 +15,16 @@ Do **not** treat `createApp()` schema bootstrap as a replacement for production 
 
 When `NENE2_NODE_DATABASE_URL` is set, `createDatabaseRuntime()`:
 
-1. Opens SQLite, MySQL, or PostgreSQL (see [database-layer.md](database-layer.md))
-2. Runs example DDL for `notes` and `tags` (backend-specific SQL in `src/example/example-sql-schema.ts`)
-3. Wires `SqliteNoteRepository` / `SqliteTagRepository` for `/examples/notes` and `/examples/tags`
+1. Opens SQLite, MySQL, or PostgreSQL (see [database-connection-pool.md](database-connection-pool.md))
+2. Runs example DDL for `notes` and `tags` (`CREATE TABLE IF NOT EXISTS`, backend-specific)
+3. Wires the example repositories for `/examples/notes` and `/examples/tags`
 
 Properties:
 
 - **Idempotent bootstrap** — safe on empty databases; not a versioned migration history
 - **Example scope only** — aligns with OpenAPI example domains, not your product schema
 - **No rollback** — no `schema_migrations` table, no down migrations
+- **Always runs** — the example DDL runs whenever a database URL is given to `createApp()` / `createDatabaseRuntime()`, even with `includeExamples: false`. The `notes` and `tags` tables are therefore created in that database.
 
 ## What applications must do
 
@@ -41,19 +42,39 @@ Choose a tool that fits your team:
 
 Run migrations in **CI deploy**, **release job**, or **init container** — not inside `createApp()`.
 
-### 2. Inject your repositories
+### 2. Wire your repositories to an executor
 
-Production apps should pass custom implementations to `createApp()`:
+Your repositories take a `DatabaseQueryExecutor`. Either share the one `createApp()` opened:
 
 ```typescript
-const { app } = await createApp({
-  settings: loadAppSettings(),
-  noteRepository: new PrismaNoteRepository(prisma),
-  tagRepository: new PrismaTagRepository(prisma),
-});
+import { createApp } from '@hideyukimori/nene2-framework';
+
+const nene2 = await createApp();
+const executor = nene2.database?.queryExecutor; // set when NENE2_NODE_DATABASE_URL is set
 ```
 
-Omit `NENE2_NODE_DATABASE_URL` in production if you do not want example tables or automatic example DDL on the same database.
+or, if you do not want the example `notes`/`tags` tables in your database, leave `NENE2_NODE_DATABASE_URL` unset and build the executor yourself from the exported adapters:
+
+```typescript
+import {
+  createApp,
+  createMysqlPool,
+  MysqlQueryExecutor,
+  MysqlTransactionManager,
+  registerProcessShutdown,
+} from '@hideyukimori/nene2-framework';
+
+const pool = createMysqlPool(
+  process.env['DATABASE_URL'] ?? 'mysql://app:secret@127.0.0.1:3306/app',
+);
+const executor = MysqlQueryExecutor.fromPool(pool);
+const transactionManager = new MysqlTransactionManager(pool);
+
+const { app } = await createApp();
+registerProcessShutdown(() => executor.close());
+```
+
+PostgreSQL works the same way with `pg`'s `Pool`, `PostgresQueryExecutor.fromPool(pool)` and `new PostgresTransactionManager(pool)`. In this setup `createApp()` does not register the `database` health check; pass your own in `healthChecks` if you need one.
 
 ### 3. Separate databases (recommended)
 
@@ -69,38 +90,26 @@ Using one MySQL database for both app tables and `/examples/*` is possible for l
 ### SQLite (`file:…` or `:memory:`)
 
 - **Dev:** delete the file and restart, or run your migrator against the file path
-- **Framework examples:** `ensureExamplesSchema()` is sufficient for notes/tags demos
+- **Framework examples:** the built-in bootstrap is sufficient for notes/tags demos
 
 ### MySQL / PostgreSQL
 
-- **Framework:** `ensureExamplesSchemaAsync()` runs example `CREATE TABLE IF NOT EXISTS` once per process start (pool connect)
+- **Framework:** the example `CREATE TABLE IF NOT EXISTS` runs once per process start (pool connect)
 - **Production:** use your migrator before traffic; framework bootstrap must not be the only schema change mechanism
-- **CI:** see [ci-mysql-service.md](ci-mysql-service.md) — tests use a disposable service database
-
-## Changing example tables (framework contributors)
-
-Example schema changes are **breaking** for contract tests and sandboxes:
-
-1. Edit DDL in `sqlite-note-schema.ts` / `sqlite-tag-schema.ts` and `example-sql-schema.ts` (MySQL/Postgres variants)
-2. Run `npm run check`
-3. Document in `CHANGELOG.md` under `### Changed` or `### Removed`
-4. Consumers with old SQLite files: delete `file:…` or migrate manually
-
-Future framework migrator (if any) requires an ADR and explicit semver — out of scope for 0.1.x.
+- **Tests:** run your migrator against a disposable database (a container or a CI service database)
 
 ## Anti-patterns
 
 | Do not                                               | Why                                                                           |
 | ---------------------------------------------------- | ----------------------------------------------------------------------------- |
 | Rely on `CREATE IF NOT EXISTS` for app tables        | No version tracking; destructive changes are invisible                        |
-| Fork `ensureExamplesSchema()` for product DDL        | Belongs in your repo, not the published package                               |
+| Add product DDL to the example bootstrap             | Belongs in your repo, not the published package                               |
 | Skip migrations on MySQL/Postgres deploy             | Pool connects but columns may not match entity code                           |
 | Assume nene2-node copies PHP NENE2 migration tooling | PHP runtime authoring stays in [NENE2](https://github.com/hideyukiMORI/NENE2) |
 
 ## References
 
-- [database-layer.md](database-layer.md) — executors, wiring, transactions
-- [composition-root.md](composition-root.md) — `createApp({ noteRepository, tagRepository })`
+- [transactions.md](transactions.md) — `transactional()` and `runTransaction()`
+- [composition-root.md](composition-root.md) — `createApp()` options
 - [consumer-quickstart.md](../how-to/consumer-quickstart.md) — install path
 - [migration-from-php-nene2.md](../migration-from-php-nene2.md) — PHP mapping
-- Parent FT: [#29](https://github.com/hideyukiMORI/nene2-node/issues/29)

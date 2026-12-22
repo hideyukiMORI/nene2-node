@@ -1,6 +1,10 @@
+---
+category: auth
+---
+
 # OAuth2 Social Login (Authorization Code Flow)
 
-OAuth2 Authorization Code Flow for social login, with CSRF prevention (state parameter), authorization code replay prevention, and session management. Uses `jose` for JWT verification of provider ID tokens.
+OAuth2 Authorization Code Flow for social login, with CSRF prevention (state parameter), authorization code replay prevention, and session management. Provider ID tokens are verified with `createJoseJwtVerifier` (requires the optional peer dependency `jose`: `npm install jose`).
 
 ## Endpoints
 
@@ -70,60 +74,89 @@ CREATE TABLE used_oauth_codes (
 
 ## CSRF prevention (state parameter)
 
+Consume the state with a single conditional UPDATE. A separate SELECT followed by an UPDATE lets two concurrent callbacks both pass the check; the conditional UPDATE lets exactly one of them change the row.
+
 ```ts
+import { randomBytes } from 'node:crypto';
+
+import { ValidationException, utcNowIso } from '@hideyukimori/nene2-framework';
+
 // POST /auth/oauth/start
 const state = randomBytes(32).toString('hex');
-await executor.execute(
-  'INSERT INTO oauth_states (state, created_at, expires_at) VALUES (?, ?, ?)',
-  [state, utcNowIso(), new Date(Date.now() + 10 * 60 * 1000).toISOString()],
-);
+await executor.insert('INSERT INTO oauth_states (state, created_at, expires_at) VALUES (?, ?, ?)', [
+  state,
+  utcNowIso(),
+  new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+]);
 const authUrl = buildAuthorizationUrl(state);
 return c.json({ authorization_url: authUrl });
 
 // POST /auth/oauth/callback
-const stateRow = await executor.fetchOne(
-  'SELECT * FROM oauth_states WHERE state = ? AND used_at IS NULL',
-  [body.state],
+const now = utcNowIso();
+const consumed = await executor.execute(
+  'UPDATE oauth_states SET used_at = ? WHERE state = ? AND used_at IS NULL AND expires_at > ?',
+  [now, body.state, now],
 );
-if (!stateRow) throw new InvalidStateError(); // 400
-if (stateRow['expires_at'] < utcNowIso()) throw new ExpiredStateError(); // 400
-
-await executor.execute('UPDATE oauth_states SET used_at = ? WHERE state = ?', [
-  utcNowIso(),
-  body.state,
-]);
+if (consumed !== 1) {
+  // unknown, already used, or expired → 422
+  throw ValidationException.single('state', 'Invalid or expired state', 'invalid_state');
+}
 ```
+
+`execute()` returns the number of affected rows, which is what makes this check work. `ValidationException` is answered with `422` by the framework. If you want `400` instead, throw your own `DomainError` subclass and register it with `createSimpleDomainHandler` in `createApp({ domainHandlers })` (see [Errors](../reference/errors.md)); an unregistered error class becomes a `500`.
 
 ## Authorization code replay prevention
 
 ```ts
+import {
+  ValidationException,
+  classifyDatabaseError,
+  utcNowIso,
+} from '@hideyukimori/nene2-framework';
+
 try {
-  await executor.execute('INSERT INTO used_oauth_codes (code, used_at) VALUES (?, ?)', [
+  await executor.insert('INSERT INTO used_oauth_codes (code, used_at) VALUES (?, ?)', [
     body.code,
     utcNowIso(),
   ]);
 } catch (err) {
-  if (classifyDatabaseError(err) === 'unique-violation') throw new CodeAlreadyUsedError(); // 400
+  if (classifyDatabaseError(err) === 'unique') {
+    throw ValidationException.single('code', 'Authorization code already used', 'code_reused');
+  }
   throw err;
 }
 ```
 
-## ID token verification with `jose`
+`classifyDatabaseError()` returns `'unique'`, `'foreign_key'` or `undefined`.
+
+## ID token verification
+
+`createJoseJwtVerifier` checks the signature against the provider's JWKS and validates `iss` and `aud`. Build the verifier once at startup. It throws `TokenVerificationException` for an invalid token; the framework does not map that exception to a status when you call `verify()` yourself, so catch it, or it becomes a `500`.
 
 ```ts
-import { createRemoteJWKSet, jwtVerify } from 'jose';
+import { ValidationException, createJoseJwtVerifier } from '@hideyukimori/nene2-framework';
 
-const JWKS = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
+const googleIdTokenVerifier = await createJoseJwtVerifier({
+  jwksUri: 'https://www.googleapis.com/oauth2/v3/certs',
+  issuer: 'https://accounts.google.com',
+  audience: GOOGLE_CLIENT_ID,
+});
 
-async function verifyIdToken(idToken: string, clientId: string) {
-  const { payload } = await jwtVerify(idToken, JWKS, {
-    issuer: 'https://accounts.google.com',
-    audience: clientId,
-  });
+async function verifyIdToken(idToken: string) {
+  let payload: Readonly<Record<string, unknown>>;
+  try {
+    payload = await googleIdTokenVerifier.verify(idToken);
+  } catch {
+    throw ValidationException.single('id_token', 'Invalid ID token', 'invalid_token');
+  }
+  const subject = payload['sub'];
+  if (typeof subject !== 'string' || subject === '') {
+    throw ValidationException.single('id_token', 'ID token has no subject', 'invalid_token');
+  }
   return {
-    subject: payload.sub!,
-    email: payload['email'] as string | undefined,
-    name: payload['name'] as string,
+    subject,
+    email: typeof payload['email'] === 'string' ? payload['email'] : undefined,
+    name: typeof payload['name'] === 'string' ? payload['name'] : subject,
   };
 }
 ```
@@ -131,19 +164,23 @@ async function verifyIdToken(idToken: string, clientId: string) {
 ## Upsert user (find-or-create)
 
 ```ts
-let user = await executor.fetchOne('SELECT * FROM users WHERE provider = ? AND subject = ?', [
-  provider,
-  subject,
-]);
+const existing = await executor.fetchOne(
+  'SELECT id FROM users WHERE provider = ? AND subject = ?',
+  [provider, subject],
+);
 
-if (!user) {
-  const id = await executor.execute(
-    'INSERT INTO users (provider, subject, name, email, created_at) VALUES (?, ?, ?, ?, ?)',
-    [provider, subject, name, email ?? null, utcNowIso()],
-  );
-  user = { id, provider, subject, name, email };
-}
+// insert() returns the new id. execute() returns the affected-row count
+// (always 1 here), which would issue every new user a session for user 1.
+const userId =
+  existing !== undefined
+    ? Number(existing['id'])
+    : await executor.insert(
+        'INSERT INTO users (provider, subject, name, email, created_at) VALUES (?, ?, ?, ?, ?)',
+        [provider, subject, name, email ?? null, utcNowIso()],
+      );
 ```
+
+Two concurrent first logins for the same account can both miss the SELECT; the second INSERT then violates `UNIQUE (provider, subject)` and the framework answers `409 Conflict`.
 
 ## Session token
 
@@ -151,9 +188,9 @@ if (!user) {
 const token = randomBytes(32).toString('hex');
 const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(); // 30 days
 
-await executor.execute(
+await executor.insert(
   'INSERT INTO sessions (user_id, token, created_at, expires_at) VALUES (?, ?, ?, ?)',
-  [user['id'], token, utcNowIso(), expiresAt],
+  [userId, token, utcNowIso(), expiresAt],
 );
 
 return c.json({ token });
@@ -172,9 +209,9 @@ return c.json({ token });
 
 ## Framework features used
 
-| Feature                 | Import                                   |
-| ----------------------- | ---------------------------------------- |
-| JWT verification (jose) | `createJoseJwtVerifier`                  |
-| UNIQUE violation        | `classifyDatabaseError`                  |
-| UTC timestamps          | `utcNowIso`                              |
-| Validation              | `ValidationException`, `ValidationError` |
+| Feature               | Import                  |
+| --------------------- | ----------------------- |
+| ID token verification | `createJoseJwtVerifier` |
+| UNIQUE violation      | `classifyDatabaseError` |
+| UTC timestamps        | `utcNowIso`             |
+| Validation            | `ValidationException`   |

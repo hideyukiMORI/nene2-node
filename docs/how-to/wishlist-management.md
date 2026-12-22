@@ -1,6 +1,10 @@
+---
+category: product
+---
+
 # Wishlist Management
 
-Priority-annotated wishlist with idempotent item add and existence-privacy. Similar to Content Collection (FT149) but without position ordering.
+Priority-annotated wishlist with idempotent item add and existence-privacy. Similar to [Content Collection](content-collection.md) but without position ordering.
 
 ## Endpoints
 
@@ -37,33 +41,58 @@ CREATE TABLE wishlist_items (
 );
 ```
 
-No `position` column — this is the key difference from Content Collection (FT149).
+No `position` column — this is the key difference from Content Collection.
 
 ## Existence-privacy pattern
 
 Identical to Content Collection: GET returns 404 for non-public, non-owner. Mutations return 403.
 
-```ts
-// GET /wishlists/:id
-const wishlist = await repo.findById(id);
-if (!wishlist) throw new WishlistNotFoundError(id);
+`GET /wishlists/:id` has optional auth, and the bearer middleware that `createApp()` installs has no optional mode: every path under `bearerIncludePaths` requires a valid token for every method. So leave `/wishlists` out of `bearerIncludePaths` and read the caller in the handler with the same `TokenVerifier` you pass to `createApp({ tokenVerifier })`:
 
-const isOwner = wishlist.ownerId === authSubFromContext(c);
+```ts
+import type { Context } from 'hono';
+
+import {
+  ResourceNotFoundError,
+  assertResourceOwner,
+  authSubFromContext,
+  type TokenVerifier,
+} from '@hideyukimori/nene2-framework';
+
+// Returns the caller's `sub`, or undefined for anonymous / invalid tokens.
+async function optionalSub(c: Context, verifier: TokenVerifier): Promise<string | undefined> {
+  const auth = c.req.header('Authorization') ?? '';
+  if (!auth.startsWith('Bearer ')) return undefined;
+  try {
+    return authSubFromContext(await verifier.verify(auth.slice('Bearer '.length).trim()));
+  } catch {
+    return undefined;
+  }
+}
+
+// GET /wishlists/:id
+const sub = await optionalSub(c, tokenVerifier);
+const wishlist = await repo.findById(id);
+if (!wishlist) throw new ResourceNotFoundError('wishlist', id);
+
+const isOwner = sub !== undefined && wishlist.ownerId === sub;
 const isPublic = wishlist.isPublic;
 
-if (!isPublic && !isOwner) throw new WishlistNotFoundError(id); // 404 — hide existence
+if (!isPublic && !isOwner) throw new ResourceNotFoundError('wishlist', id); // 404 — hide existence
 
 // PUT/DELETE/POST items
-assertResourceOwner(wishlist.ownerId, authSubFromContext(c)); // 403 if not owner
+assertResourceOwner(wishlist.ownerId, sub, 'wishlist', id); // 403 if not owner (or anonymous)
 ```
+
+`ResourceNotFoundError` (404) and `ResourceAccessDeniedError` (403, thrown by `assertResourceOwner`) are handled by default.
 
 ## Idempotent item add (201 / 200)
 
 ```ts
 async addItem(wishlistId: number, productId: number, priority: string, note: string | null, ownerId: string) {
   const wishlist = await this.repo.findById(wishlistId);
-  if (!wishlist) throw new WishlistNotFoundError(wishlistId);
-  assertResourceOwner(wishlist.ownerId, ownerId);
+  if (!wishlist) throw new ResourceNotFoundError('wishlist', wishlistId);
+  assertResourceOwner(wishlist.ownerId, ownerId, 'wishlist', wishlistId);
 
   const existing = await this.repo.findItem(wishlistId, productId);
   if (existing) {
@@ -75,27 +104,36 @@ async addItem(wishlistId: number, productId: number, priority: string, note: str
 }
 ```
 
+Two concurrent adds of the same product can both miss `findItem`; the second INSERT then violates `UNIQUE (wishlist_id, product_id)` and the framework answers `409 Conflict`. Catch it with `classifyDatabaseError(err) === 'unique'` and return the existing item if you want the 200 there too.
+
 ## Priority fallback validation
 
 Accept only `'high'`, `'medium'`, `'low'`. Reject or default silently:
 
 ```ts
+import { ValidationError, ValidationException } from '@hideyukimori/nene2-framework';
+
 // Reject unknown values (recommended — explicit contract)
 const VALID_PRIORITIES = ['high', 'medium', 'low'] as const;
 if (!VALID_PRIORITIES.includes(body.priority)) {
-  throw new ValidationException([{ field: 'priority', message: 'must be high, medium, or low' }]);
+  throw new ValidationException([
+    new ValidationError('priority', 'must be high, medium, or low', 'invalid_value'),
+  ]);
 }
 
 // — OR — default to 'medium' for missing/unknown (lenient)
 const priority = VALID_PRIORITIES.includes(body.priority) ? body.priority : 'medium';
 ```
 
+`ValidationException` takes `ValidationError` instances; plain `{ field, message }` objects make the error handler itself throw, and the client gets a `500`.
+
 ## Framework features used
 
-| Feature          | Import                                   |
-| ---------------- | ---------------------------------------- |
-| JWT sub          | `authSubFromContext`                     |
-| BOLA ownership   | `assertResourceOwner`                    |
-| 403 handler      | `createResourceAccessDeniedHandler`      |
-| UTC timestamp    | `utcNowIso`                              |
-| Validation error | `ValidationException`, `ValidationError` |
+| Feature          | Import                                                                    |
+| ---------------- | ------------------------------------------------------------------------- |
+| JWT sub          | `authSubFromContext`                                                      |
+| BOLA ownership   | `assertResourceOwner`                                                     |
+| 403 / 404 errors | `ResourceAccessDeniedError`, `ResourceNotFoundError` (handled by default) |
+| Optional auth    | `TokenVerifier`                                                           |
+| UTC timestamp    | `utcNowIso`                                                               |
+| Validation error | `ValidationException`, `ValidationError`                                  |

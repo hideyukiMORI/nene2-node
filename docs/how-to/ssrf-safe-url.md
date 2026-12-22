@@ -1,10 +1,12 @@
+---
+category: security
+---
+
 # How-to: SSRF-safe URL validation
 
 When the server fetches a user-supplied URL (URL shortener, webhook target,
 "import from URL"), an attacker can point it at internal infrastructure
 (`169.254.169.254`, `127.0.0.1`, RFC 1918). `checkUrlSafety` rejects those.
-
-> Parity: PHP NENE2 FT337 (`shortlog`). node FT185.
 
 ## Usage
 
@@ -35,6 +37,11 @@ const { safe, reason } = checkUrlSafety(url); // reason: invalid_url | blocked_s
 Public hosts/IPs (`https://example.com`, `https://8.8.8.8`,
 `[2606:4700:4700::1111]`) pass.
 
+Not blocked: the shared address space `100.64.0.0/10`, multicast and other
+reserved IPv4 ranges, and IPv6 forms that embed an IPv4 address other than
+`::ffff:` (for example `[::127.0.0.1]` or NAT64 `[64:ff9b::7f00:1]`). If any of
+these reach internal services in your network, reject them with your own check.
+
 ## DNS rebinding
 
 `checkUrlSafety` is **structural** — it does not resolve DNS, so a public
@@ -50,6 +57,10 @@ const { safe } = await checkUrlSafetyAsync(url, {
 });
 ```
 
+An error thrown by the `resolve` hook (for example `ENOTFOUND` for an unknown
+host) propagates out of `checkUrlSafetyAsync`; catch it and treat the URL as
+unsafe, or the request ends in a `500`.
+
 > Even with resolution, full SSRF safety requires pinning the resolved IP for the
 > actual connection (resolve-then-connect can race). Treat this as defence in
 > depth, not a sole control.
@@ -60,14 +71,14 @@ const { safe } = await checkUrlSafetyAsync(url, {
 checkUrlSafety('wss://example.com', { allowedSchemes: ['ws', 'wss'] }); // { safe: true }
 ```
 
-## The rest of FT337 reuses existing helpers
+## Related helpers for a URL shortener
 
-| FT337 concern         | node helper                                             |
+| Concern               | Helper                                                  |
 | --------------------- | ------------------------------------------------------- |
 | Slug validation       | `validateTextField` (length) + an allowlist regex/check |
-| Mass assignment       | `applyMergePatch` `allowed` / `immutable` (FT183)       |
+| Mass assignment       | `applyMergePatch` `allowed` / `immutable`               |
 | ISO 8601 `expires_at` | `parseUtcIsoTimestamp` / UTC timestamp helpers          |
-| Limit parsing         | `parsePaginationQuery` (FT177, ReDoS-safe)              |
+| Limit parsing         | `parsePaginationQuery` (ReDoS-safe)                     |
 
 ## What NOT to do
 

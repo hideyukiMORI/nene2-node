@@ -1,3 +1,7 @@
+---
+category: database
+---
+
 # Geolocation (Haversine + Bounding Box)
 
 Store lat/lng points and search by proximity using a two-pass approach: bounding-box SQL pre-filter, then exact Haversine distance in the application layer.
@@ -94,26 +98,49 @@ async findNearby(lat: number, lng: number, radiusKm: number): Promise<PlaceWithD
 ## Input validation
 
 ```ts
+import { ValidationError, ValidationException } from '@hideyukimori/nene2-framework';
+
 const MAX_RADIUS_KM = 20_000;
+const DEFAULT_RADIUS_KM = 10;
+
+// Number(null) and Number('') are 0, so check presence before converting.
+function parseNumberParam(params: URLSearchParams, name: string): number | undefined {
+  const raw = params.get(name);
+  if (raw === null || raw.trim() === '') {
+    return undefined;
+  }
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : undefined;
+}
 
 function validateNearbyParams(params: URLSearchParams) {
-  const lat = Number(params.get('lat'));
-  const lng = Number(params.get('lng'));
-  const radius = Math.min(Math.max(Number(params.get('radius') ?? 10), 0), MAX_RADIUS_KM);
+  const lat = parseNumberParam(params, 'lat');
+  const lng = parseNumberParam(params, 'lng');
+  const radiusParam = params.get('radius');
+  const radius = radiusParam === null ? DEFAULT_RADIUS_KM : parseNumberParam(params, 'radius');
 
-  if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
-    throw new ValidationException([
-      new ValidationError('lat', 'lat must be -90 to 90', 'out_of_range'),
-    ]);
+  const errors: ValidationError[] = [];
+  if (lat === undefined || lat < -90 || lat > 90) {
+    errors.push(
+      new ValidationError('lat', 'lat is required and must be -90 to 90', 'out_of_range'),
+    );
   }
-  if (!Number.isFinite(lng) || lng < -180 || lng > 180) {
-    throw new ValidationException([
-      new ValidationError('lng', 'lng must be -180 to 180', 'out_of_range'),
-    ]);
+  if (lng === undefined || lng < -180 || lng > 180) {
+    errors.push(
+      new ValidationError('lng', 'lng is required and must be -180 to 180', 'out_of_range'),
+    );
   }
-  return { lat, lng, radiusKm: radius };
+  if (radius === undefined) {
+    errors.push(new ValidationError('radius', 'radius must be a number', 'invalid_number'));
+  }
+  if (lat === undefined || lng === undefined || radius === undefined || errors.length > 0) {
+    throw new ValidationException(errors);
+  }
+  return { lat, lng, radiusKm: Math.min(Math.max(radius, 0), MAX_RADIUS_KM) };
 }
 ```
+
+A missing or empty `lat`/`lng` must be rejected explicitly: `Number(null)` is `0`, so a naive `Number(params.get('lat'))` silently searches around (0, 0).
 
 Clamp `radius` to `[0, 20000]` rather than rejecting — a too-large radius is not invalid, just expensive.
 

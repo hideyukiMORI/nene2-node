@@ -1,10 +1,12 @@
+---
+category: infrastructure
+---
+
 # How-to: distributed lock
 
 A distributed lock gives one worker exclusive access to a named resource (a
 payment, a file, a queue job). Locks carry a TTL so a crashed holder does not
 block forever, and only the **owner** may release or renew.
-
-> Parity: PHP NENE2 FT288 (`distlocklog`). node FT181.
 
 ## Usage
 
@@ -49,15 +51,15 @@ as an error.
 
 ## Behaviour & security
 
-| Scenario                             | Result                       |
-| ------------------------------------ | ---------------------------- |
-| Acquire a free resource              | lock granted                 |
-| Same owner re-acquires               | lease extended               |
-| **Acquire held by another (valid)**  | `null` (ATK-01 blocked)      |
-| Acquire after TTL expiry (any owner) | granted — by design (ATK-03) |
-| **Release by a different owner**     | `forbidden` 403 (ATK-02)     |
-| **Renew by a different owner**       | `forbidden` 403 (ATK-04)     |
-| Release/renew an expired lock        | `not-found`                  |
+| Scenario                             | Result              |
+| ------------------------------------ | ------------------- |
+| Acquire a free resource              | lock granted        |
+| Same owner re-acquires               | lease extended      |
+| **Acquire held by another (valid)**  | `null`              |
+| Acquire after TTL expiry (any owner) | granted — by design |
+| **Release by a different owner**     | `forbidden` 403     |
+| **Renew by a different owner**       | `forbidden` 403     |
+| Release/renew an expired lock        | `not-found`         |
 
 Expired-lock re-acquisition is intentional: the TTL is precisely how a crashed
 holder's lock is reclaimed. Tighten the window with a shorter TTL plus periodic
@@ -70,19 +72,35 @@ mutual exclusion, use the shipped **`RedisLockStorage`**, whose acquire is atomi
 (`SET … NX EX`):
 
 ```ts
-import { createLockManager, RedisLockStorage } from '@hideyukimori/nene2-framework';
-import { wrapNodeRedisClient } from '@hideyukimori/nene2-framework';
+import {
+  createLockManager,
+  createRedisKeyValueClientFromUrl,
+  RedisLockStorage,
+} from '@hideyukimori/nene2-framework';
+
+// Requires the optional peer dependency `redis` (npm install redis).
+// If you already have a node-redis client, wrap it with wrapNodeRedisClient(client) instead.
+const redis = await createRedisKeyValueClientFromUrl(process.env['REDIS_URL']!);
 
 const locks = createLockManager({
-  storage: new RedisLockStorage(wrapNodeRedisClient(redisClient)),
+  storage: new RedisLockStorage(redis),
   defaultTtlMs: 10_000,
 });
 ```
+
+Redis keys expire in whole seconds, so `RedisLockStorage` rounds the TTL up to the next second (minimum 1 s).
 
 `LockStorage` is `get` / `putIfAbsent` (atomic) / `put` / `delete`; the atomic
 `putIfAbsent` is what guarantees only one acquirer wins. Implement it on any
 store whose set-if-absent is atomic (Redis `SET NX`, a DB `UNIQUE` insert, …).
 The in-memory store is single-threaded so its `putIfAbsent` is trivially atomic.
+
+`release` and `renew` are **not** atomic: they read the record, compare the owner,
+and then delete or overwrite it in a separate step. On a shared store, if the
+holder's lock expires and another worker acquires it between those two steps, the
+late `release`/`renew` acts on the new owner's lock. Keep the TTL comfortably
+longer than the work it protects (and renew well before expiry) so a holder never
+releases a lock that has already lapsed.
 
 ## What NOT to do
 

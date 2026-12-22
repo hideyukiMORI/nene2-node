@@ -1,3 +1,7 @@
+---
+category: security
+---
+
 # Pagination Boundary Attack Prevention
 
 Strict integer-only parsing for `limit` and `offset` query parameters, blocking float
@@ -23,7 +27,7 @@ These silent coercions allow clients to bypass range checks (e.g., `limit=0.5` p
 
 ## Solution: digit-only O(n) check
 
-Replace `parseInt` with a character-code loop before any numeric conversion:
+Replace `parseInt` with a character-code loop before any numeric conversion. The framework's pagination helpers use this check internally; the function is shown here so you can apply the same rule to your own integer parameters:
 
 ```ts
 /**
@@ -47,7 +51,7 @@ No backtracking, no catastrophic paths — guaranteed linear time regardless of 
 ```ts
 import { parsePaginationQuery } from '@hideyukimori/nene2-framework';
 
-const { limit, offset } = parsePaginationQuery(new URL(req.url).searchParams);
+const { limit, offset } = parsePaginationQuery(new URL(c.req.url).searchParams);
 // limit:  1–100 (default 20)
 // offset: 0+    (default 0)
 ```
@@ -58,6 +62,7 @@ Throws `ValidationException` (HTTP 422) with:
 - `code: 'out_of_range'` — digit strings outside allowed range
 
 Multiple errors are collected into one exception (e.g., both `limit` and `offset` bad).
+An absent or empty parameter (`?limit=`) uses the default.
 
 ## Custom defaults
 
@@ -70,9 +75,8 @@ const { limit, offset } = parsePaginationQuery(searchParams, {
 
 ## Overflow guard
 
-Strings longer than 18 characters are rejected before parsing — all safe JavaScript
-integers have ≤ 16 significant digits; 18 provides headroom without risking
-`Number.MAX_SAFE_INTEGER` overflow.
+Strings longer than 18 characters are rejected as `invalid_type` before parsing, so
+`limit=9999999999999999999` never reaches `Number.parseInt`. Internally:
 
 ```ts
 if (value.length > 18 || !isDigitString(value)) {
@@ -80,18 +84,23 @@ if (value.length > 18 || !isDigitString(value)) {
 }
 ```
 
+The guard does not stop every imprecise value: `Number.MAX_SAFE_INTEGER` has 16 digits, so
+a 17- or 18-digit `offset` is accepted and loses precision when converted to a number.
+`limit` is still capped by `maxLimit`. If precise large offsets matter to you, add your own
+upper bound on `offset`.
+
 ## Attack vectors covered
 
-| VULN | Input example               | Result            |
-| ---- | --------------------------- | ----------------- |
-| C    | `limit=10.5`, `limit=1e2`   | 422 invalid_type  |
-| D    | `limit=%2B10`, `limit= 10`  | 422 invalid_type  |
-| E    | `limit=9999999999999999999` | 422 invalid_type  |
-| F    | `limit=abc`, `limit=0x10`   | 422 invalid_type  |
-| J    | `offset=999999`             | 200 (passthrough) |
-| L    | `"1"×50 + "x"`              | 422, < 10 ms      |
+| Attack             | Input example                | Result            |
+| ------------------ | ---------------------------- | ----------------- |
+| Float / scientific | `limit=10.5`, `limit=1e2`    | 422 invalid_type  |
+| Signed / padded    | `limit=%2B10`, `limit=%2010` | 422 invalid_type  |
+| Integer overflow   | `limit=9999999999999999999`  | 422 invalid_type  |
+| Non-numeric / hex  | `limit=abc`, `limit=0x10`    | 422 invalid_type  |
+| Large offset       | `offset=999999`              | 200 (passthrough) |
+| ReDoS probe        | `"1"×50 + "x"`               | 422, < 10 ms      |
 
-VULN-J: large but valid offsets are allowed through — the DB returns an empty page, which
+Large but valid offsets are allowed through — the DB returns an empty page, which
 is the correct response.
 
 ## Error field names
@@ -110,12 +119,12 @@ The `ValidationException` always uses `"limit"` or `"offset"` as the field name:
 
 `parseCursorQuery` uses the same `isDigitString` guard for `limit` (strict: throws on
 invalid) and applies it to `cursor` with a silent fallback — an invalid cursor degrades
-to first page rather than 422, matching NENE2 PHP `ctype_digit` behaviour.
+to the first page rather than 422. A cursor of `0` is also treated as "first page".
 
 ```ts
 import { parseCursorQuery } from '@hideyukimori/nene2-framework';
 
-const { cursor, limit } = parseCursorQuery(new URL(req.url).searchParams);
+const { cursor, limit } = parseCursorQuery(new URL(c.req.url).searchParams);
 // cursor: number | undefined  (undefined = first page)
 // limit:  1–100 (default 10)
 ```

@@ -1,11 +1,13 @@
+---
+category: security
+---
+
 # How-to: multi-tenant isolation
 
 In a multi-tenant API, one tenant must never read or mutate another tenant's
 rows — and a cross-tenant attempt should return **404, not 403**, so an attacker
 cannot tell whether a resource exists. `assertTenantScope` is the tenant sibling
 of `assertResourceOwner` (BOLA), but throws `ResourceNotFoundError` (→ 404).
-
-> Parity: PHP NENE2 FT318 / FT342. node FT186.
 
 ## Defence in depth
 
@@ -37,6 +39,13 @@ app.get('/documents/:id', (c) => {
 
 `createApp()` registers `createResourceNotFoundHandler` by default, so a thrown
 `ResourceNotFoundError` becomes a `404` Problem Details automatically.
+
+`authClaims` is only set on paths the bearer middleware covers. List your tenant
+routes in `createApp({ bearerIncludePaths: ['/documents'] })`; otherwise
+`tenantFromContext()` returns `undefined` and every request gets a 404.
+
+`assertTenantScope` compares strings with `!==`. If your `tenant_id` column is
+numeric, pass `String(row.tenant_id)`, or a matching tenant is still rejected.
 
 ## Why 404, not 403
 

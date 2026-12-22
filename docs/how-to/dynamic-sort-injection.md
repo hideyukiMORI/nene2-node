@@ -1,12 +1,13 @@
+---
+category: security
+---
+
 # How-to: dynamic sort/filter with ORDER BY injection prevention
 
 `ORDER BY` clauses **cannot** use parameterized bind values — the column name is
 interpolated directly into SQL. So a sortable list endpoint must validate the
 column and direction against a strict **allowlist** before interpolation.
 `parseSortQuery` does exactly this.
-
-> Parity: PHP NENE2 FT341 (`sortlog`). node FT179. Proven by the
-> `ft179-sort-injection` sandbox attack matrix.
 
 ## Endpoint
 
@@ -24,9 +25,15 @@ GET /articles?sort=created_at&order=desc&status=published&limit=20
 ## Usage
 
 ```ts
-import { parseSortQuery, parsePaginationQuery } from '@hideyukimori/nene2-framework';
+import {
+  parsePaginationQuery,
+  parseSortQuery,
+  ValidationException,
+} from '@hideyukimori/nene2-framework';
 
-app.get('/articles', (c) => {
+const STATUSES = ['draft', 'published', 'archived'];
+
+app.get('/articles', async (c) => {
   const { searchParams } = new URL(c.req.url);
 
   const { column, order } = parseSortQuery(searchParams, {
@@ -36,15 +43,31 @@ app.get('/articles', (c) => {
   });
   const { limit, offset } = parsePaginationQuery(searchParams);
 
+  const status = searchParams.get('status');
+  if (status !== null && !STATUSES.includes(status)) {
+    throw ValidationException.single(
+      'status',
+      `status must be one of: ${STATUSES.join(', ')}.`,
+      'invalid_value',
+    );
+  }
+
   // column & order come from the allowlist → safe to interpolate.
   // WHERE values still use ? placeholders.
-  const sql = `SELECT * FROM articles ORDER BY ${column} ${order} LIMIT ? OFFSET ?`;
-  return c.json(/* … */);
+  const where = status !== null ? 'WHERE status = ?' : '';
+  const params = status !== null ? [status, limit, offset] : [limit, offset];
+  const items = await executor.fetchAll(
+    `SELECT * FROM articles ${where} ORDER BY ${column} ${order} LIMIT ? OFFSET ?`,
+    params,
+  );
+  return c.json({ items });
 });
 ```
 
 `parseSortQuery` throws `ValidationException` (→ 422) when `sort` or `order` is
-present but not in the allowlist. `createApp`'s error handler renders it as a
+present but not in the allowlist (both checks are case-sensitive, so `order=DESC`
+is rejected too). A `defaultColumn` that is not in `columns` is a programming
+error and throws a plain `Error`. `createApp`'s error handler renders it as a
 `validation-failed` Problem Details response automatically.
 
 ## Why allowlist, not regex
@@ -53,10 +76,11 @@ present but not in the allowlist. `createApp`'s error handler renders it as a
 columns.includes(sort); // ✅ O(n), case-sensitive, no backtracking
 ```
 
-- **`Array.includes` is O(n)** and short-circuits — immune to ReDoS on long
-  attacker payloads. A 50,000-char `sort` value is rejected in ~2 ms.
-- A regex like `/^[a-z_]+$/` can backtrack catastrophically **and** still admits
-  unknown column names such as `password`.
+- **`Array.includes` is O(n)** exact string comparison — no pattern matching, so
+  no ReDoS risk however long the attacker's payload is.
+- A character-class regex like `/^[a-z_]+$/` admits any identifier-shaped value,
+  including columns you never meant to expose such as `password`; more elaborate
+  patterns also invite backtracking bugs.
 - The match is **case-sensitive by design**: `ORDER BY CREATED_AT` is valid SQL,
   so `sort=Created_At` must be rejected, not silently accepted.
 
@@ -83,7 +107,7 @@ the same way (an inline allowlist throwing `ValidationException`).
 | Anti-pattern                          | Risk                                                |
 | ------------------------------------- | --------------------------------------------------- |
 | `ORDER BY ${sort}` with no validation | Full `ORDER BY` injection                           |
-| Regex `/^[a-z_]+$/` only              | ReDoS; admits unknown columns (`password`)          |
+| Regex `/^[a-z_]+$/` only              | Admits unknown columns (`password`)                 |
 | Case-insensitive compare              | `ORDER BY CREATED_AT` bypasses case-sensitive tests |
 | Bind `ORDER BY ?`                     | Drivers treat it as a literal or throw              |
 | Allowlist `sort` but not `order`      | `order=asc; UNION …` bypasses the column check      |
