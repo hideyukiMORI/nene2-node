@@ -41,6 +41,6 @@
 
 ## Out of scope (this master plan)
 
-- NENE2 PHP field-trial app library (`*log` repos)
+- NENE2 PHP Field Trial app library (`*log` repos)
 - nene2-js client features
 - Full Tag/Comment/MCP tool parity before Note reference is stable

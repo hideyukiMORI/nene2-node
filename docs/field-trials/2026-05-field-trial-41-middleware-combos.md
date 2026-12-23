@@ -1,4 +1,4 @@
-# Field trial report — FT41: Middleware combinations
+# Field Trial report — FT41: Middleware combinations
 
 **Date:** 2026-05-22 | **Issue:** [#29](https://github.com/hideyukiMORI/nene2-node/issues/29) | **Security:** N/A | **Adversarial:** N/A
 

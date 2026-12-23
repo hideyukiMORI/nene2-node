@@ -1,4 +1,4 @@
-# Field trial report — FT128: Idempotency-Key middleware (D4)
+# Field Trial report — FT128: Idempotency-Key middleware (D4)
 
 **Date:** 2026-05-22 | **Issue:** [#73](https://github.com/hideyukiMORI/nene2-node/issues/73) | **Sandbox:** `../nene2-node-FT/ft128-idempotency/`
 

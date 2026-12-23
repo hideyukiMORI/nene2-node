@@ -42,21 +42,21 @@ SSRF vector. node had no guard. Add one and prove it against the FT337 matrix.
 
 - **Obfuscation-aware** — `normaliseIpv4` folds decimal/hex IPv4 to dotted form
   before range checks; IPv6 handles `::ffff:` mapped IPv4 in both dotted and the
-  hex-normalised (`::ffff:7f00:1`) forms node's `URL` produces.
+  hex-normalized (`::ffff:7f00:1`) forms node's `URL` produces.
 - **Structural by default, DNS opt-in** — resolution is environment-specific and
-  racy, so it's an injectable hook; the docs note resolve-then-connect is defence
+  racy, so it's an injectable hook; the docs note resolve-then-connect is defense
   in depth, not a sole control.
 - **Scope-correct** — only the SSRF guard is new framework code. FT337's slug /
   mass-assignment / ISO-date / limit concerns reuse `validateTextField`,
   `applyMergePatch`, UTC helpers, and `parsePaginationQuery` (documented in the
   how-to), not re-implemented.
 - **Self-bug caught in-loop** — the IPv6-mapped case initially passed because
-  node normalises `::ffff:127.0.0.1` to `::ffff:7f00:1`; the in-tree test caught
+  node normalizes `::ffff:127.0.0.1` to `::ffff:7f00:1`; the in-tree test caught
   it and the hex-group path was added.
 
 ## Friction
 
-None for the helper. Surfaced that node's `URL` hex-normalises IPv4-mapped IPv6
+None for the helper. Surfaced that node's `URL` hex-normalizes IPv4-mapped IPv6
 — handled.
 
 ## How-to

@@ -41,7 +41,7 @@ items remove the decisions the agent hits most often.
   alter/break the public API?" from judgment into a red test, and makes every
   surface change a reviewed, deliberate diff.
 - **A2. Doc-integrity CI.** Script + CI job asserting: `INDEX.md` rows ==
-  field-trial report files; no broken intra-doc links; the "current release"
+  Field Trial report files; no broken intra-doc links; the "current release"
   string == `package.json` version. Promotes the manual freshness checks done by
   hand this phase into a permanent gate.
 - **A3. Release safety.** Detect "tag exists without a GitHub Release" (the
@@ -70,7 +70,7 @@ items remove the decisions the agent hits most often.
 - **D7.** Generate `INDEX.md` from report frontmatter; consolidate thin/ceremonial
   FT reports. Less prose to drift = less agent maintenance burden.
 
-### E — Operating contract (minimise residual judgment)
+### E — Operating contract (minimize residual judgment)
 
 - **E8.** Strengthen `CLAUDE.md` into decision trees: FT vs skip; in-tree test vs
   sandbox; release-now vs accumulate.
@@ -100,6 +100,6 @@ items remove the decisions the agent hits most often.
 ## References
 
 - `docs/development/release-process.md` (release rule)
-- `docs/development/field-trial-culture.md` § Deep field trials (proof doctrine)
+- `docs/development/field-trial-culture.md` § Deep Field Trials (proof doctrine)
 - `docs/milestones/semver-0.2.0-breaking-inventory.md` (breaking-change candidates)
 - `docs/scope.md` (scope boundary the agent must respect)

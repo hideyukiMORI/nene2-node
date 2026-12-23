@@ -1,4 +1,4 @@
-# Field trial report — FT129: FK violation → 422 (D4)
+# Field Trial report — FT129: FK violation → 422 (D4)
 
 **Date:** 2026-05-22 | **Issue:** [#73](https://github.com/hideyukiMORI/nene2-node/issues/73) | **Sandbox:** `../nene2-node-FT/ft129-fk-422/`
 

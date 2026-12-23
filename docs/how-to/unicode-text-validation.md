@@ -56,7 +56,7 @@ app.post('/profiles', async (c) => {
 | fewer than `min` code points             | `too_short`    |
 | more than `max` code points              | `too_long`     |
 
-## Accepted input (no normalisation)
+## Accepted input (no normalization)
 
 ```ts
 validateTextField(v, 'name', '田中太郎', { min: 1, max: 50 }); // ✅ Japanese
@@ -85,4 +85,4 @@ stripping it.
 | `value.length` for limits             | Counts UTF-16 code units, so valid text with emoji can be rejected |
 | Strip null bytes instead of rejecting | Hidden truncation; the stored value differs from the sent value    |
 | `normalize()` silently                | Changes the user's input; breaks round-trip equality               |
-| Count bytes (`Buffer.byteLength`)     | Penalises non-ASCII scripts unfairly                               |
+| Count bytes (`Buffer.byteLength`)     | Penalizes non-ASCII scripts unfairly                               |

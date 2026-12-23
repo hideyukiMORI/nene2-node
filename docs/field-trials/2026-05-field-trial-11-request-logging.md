@@ -1,4 +1,4 @@
-# Field trial report — FT11: Request logging
+# Field Trial report — FT11: Request logging
 
 **Date:** 2026-05-22 | **Issue:** [#29](https://github.com/hideyukiMORI/nene2-node/issues/29) | **Security:** N/A | **Adversarial:** N/A
 

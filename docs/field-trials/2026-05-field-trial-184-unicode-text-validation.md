@@ -17,7 +17,7 @@ units, and null bytes must be rejected. node had no helper and the JS
 `src/validation/validate-text.ts`, exported from `src/index.ts`:
 
 - `countCodePoints(value)` — code-point count via string iteration
-  (`'🎉'` → 1; ZWJ family `👨‍👩‍👧` → 5; no grapheme collapsing/normalisation).
+  (`'🎉'` → 1; ZWJ family `👨‍👩‍👧` → 5; no grapheme collapsing/normalization).
 - `hasNullByte(value)` — detect `U+0000`.
 - `validateTextField(collector, field, value, { min?, max? })` — records into a
   `ValidationCollector` (FT182): `invalid_type` (non-string), `null_byte`,
@@ -44,7 +44,7 @@ collector composition.
   counting would need `Intl.Segmenter` and is a different (rarely-needed) limit.
 - **Reject, don't strip, null bytes** — stripping causes silent truncation and
   stored-vs-sent drift.
-- **No normalisation** — input is stored verbatim; round-trip equality preserved.
+- **No normalization** — input is stored verbatim; round-trip equality preserved.
 - **Self-bug caught in-loop** — first draft had `hasNullByte` testing for a space;
   the in-tree null-byte test surfaced it immediately (executable proof working as
   intended).

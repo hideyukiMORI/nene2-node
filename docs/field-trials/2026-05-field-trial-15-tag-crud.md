@@ -1,4 +1,4 @@
-# Field trial report — FT15: Tag CRUD domain
+# Field Trial report — FT15: Tag CRUD domain
 
 **Date:** 2026-05-22 | **Issue:** [#29](https://github.com/hideyukiMORI/nene2-node/issues/29) | **Security:** N/A | **Adversarial:** N/A
 

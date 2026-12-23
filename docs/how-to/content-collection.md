@@ -175,7 +175,7 @@ app.delete('/collections/:id/items/:articleId', async (c) => {
 If you prefer to let the DB enforce uniqueness, simply let the insert throw: the
 framework's error handler runs `classifyDatabaseError` on uncaught errors and
 answers a UNIQUE violation with a generic 409 Problem Details response. To
-customise the response, classify the error yourself — `classifyDatabaseError`
+customize the response, classify the error yourself — `classifyDatabaseError`
 returns `'unique'`, `'foreign_key'` or `undefined`:
 
 ```ts

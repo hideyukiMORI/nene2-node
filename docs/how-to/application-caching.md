@@ -6,7 +6,7 @@ category: infrastructure
 
 Cache-Aside pattern with TTL-based expiry, invalidation on write, and cache statistics. Works with any key-value store.
 
-## Pattern overview
+## Overview
 
 Cache-Aside (look-aside): the application controls cache reads and writes — the cache is not automatically updated by the DB.
 

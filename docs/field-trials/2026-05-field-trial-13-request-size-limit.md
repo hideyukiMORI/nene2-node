@@ -1,4 +1,4 @@
-# Field trial report — FT13: Request size limit
+# Field Trial report — FT13: Request size limit
 
 **Date:** 2026-05-22 | **Issue:** [#29](https://github.com/hideyukiMORI/nene2-node/issues/29) | **Security:** N/A | **Adversarial:** N/A
 

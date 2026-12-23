@@ -10,10 +10,10 @@ cannot land without being assigned a tier here.
 
 ## Tiers
 
-| Tier             | Meaning                                                                                                                                      |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Stable**       | Long-standing core. Changing the signature/behaviour is **breaking** — allowed only in a minor (0.x) release and announced in the changelog. |
-| **Experimental** | Added recently. May change in a patch release while the shape settles.                                                                       |
+| Tier             | Meaning                                                                                                                                     |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Stable**       | Long-standing core. Changing the signature/behavior is **breaking** — allowed only in a minor (0.x) release and announced in the changelog. |
+| **Experimental** | Added recently. May change in a patch release while the shape settles.                                                                      |
 
 > **0.x caveat:** under `0.x`, _any_ change requiring downstream edits is breaking
 > (SemVer 0.x). "Stable" here means "treated as frozen; don't churn it"; planned

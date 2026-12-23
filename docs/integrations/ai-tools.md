@@ -41,4 +41,4 @@ When unsure about behavior, compare with:
 
 Record intentional Node-specific deviations in an ADR.
 
-Field trials (sandbox + report + friction Issues): `docs/development/field-trial-culture.md`.
+Field Trials (sandbox + report + friction Issues): `docs/development/field-trial-culture.md`.

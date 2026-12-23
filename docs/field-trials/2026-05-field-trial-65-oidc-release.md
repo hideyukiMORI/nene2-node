@@ -1,4 +1,4 @@
-# Field trial report — FT65: OIDC npm release
+# Field Trial report — FT65: OIDC npm release
 
 **Date:** 2026-05-22 | **Issue:** [#29](https://github.com/hideyukiMORI/nene2-node/issues/29) | **Security:** N/A | **Adversarial:** N/A
 

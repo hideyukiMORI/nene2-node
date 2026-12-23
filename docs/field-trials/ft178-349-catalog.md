@@ -9,7 +9,7 @@
 > (Out of scope: _"High-volume PHP howto FT loop (100+ apps)"_, _"Application-specific
 > domain logic"_) and `docs/roadmap.md` (_"no 165+ PHP FT apps copied verbatim"_),
 > node does **not** mirror PHP FTs 1:1. node FTs are **optional and selective**, chosen
-> by one axis: **does the trial verify node runtime behaviour against the PHP/OpenAPI
+> by one axis: **does the trial verify node runtime behavior against the PHP/OpenAPI
 > contract?** — not "does node have the same app?".
 
 ---

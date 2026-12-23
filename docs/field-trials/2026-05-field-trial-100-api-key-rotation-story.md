@@ -1,4 +1,4 @@
-# Field trial report — FT100: API key rotation story
+# Field Trial report — FT100: API key rotation story
 
 **Date:** 2026-05-22 | **Issue:** [#71](https://github.com/hideyukiMORI/nene2-node/issues/71) | **Difficulty:** D3 | **Campaign:** FT77–126
 

@@ -59,7 +59,7 @@ Pass `healthChecks: [myCheck, ...]` — they are merged with the auto-registered
 | `database?` | `{ queryExecutor, readExecutor?, backend, transactionManager? }` when URL set          |
 | `shutdown?` | Closes the pools — pass it to `registerProcessShutdown()` in the production entrypoint |
 
-## References
+## Related
 
 - [middleware-pipeline.md](middleware-pipeline.md)
 - [environment-variables.md](environment-variables.md)

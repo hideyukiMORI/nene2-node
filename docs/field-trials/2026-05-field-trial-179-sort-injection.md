@@ -11,7 +11,7 @@
 A sortable/filterable list endpoint must interpolate the `ORDER BY` column
 (placeholders are not allowed there), which makes ORDER BY injection possible.
 node had no helper to enforce a column/direction allowlist. Close that gap and
-**prove** the defence with runnable attacks.
+**prove** the defense with runnable attacks.
 
 ## Deliverable
 
@@ -58,7 +58,7 @@ All 23 attacks BLOCKED; 4 valid requests 200. No EXPOSED.
 - **Allowlist over regex** — `Array.includes` short-circuits; immune to ReDoS and
   it cannot admit unknown columns (`password`) the way `/^[a-z_]+$/` would.
 - **Case-sensitive** — `ORDER BY CREATED_AT` is valid SQL, so `Created_At` must
-  be rejected, not normalised.
+  be rejected, not normalized.
 - **Array keys** — `?sort[]=x` parses to key `sort[]`, so `get('sort')` is null
   → default; no multi-column injection path.
 - **`status` allowlist stays caller-side** — it is an app-domain value list, not

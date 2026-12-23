@@ -75,7 +75,7 @@ function verifySignature(secret: string, payload: string, signature: string): bo
 
 Always use `timingSafeEqual` — naive string comparison is vulnerable to timing attacks.
 
-## Status-machine transitions
+## State machine
 
 ```
 pending → succeeded

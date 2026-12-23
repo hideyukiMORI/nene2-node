@@ -1,4 +1,4 @@
-# Field trial report — FT72: connection pool settings (D0)
+# Field Trial report — FT72: connection pool settings (D0)
 
 **Date:** 2026-05-22 | **Issue:** [#60](https://github.com/hideyukiMORI/nene2-node/issues/60) | **Difficulty:** D0
 

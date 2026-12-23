@@ -1,4 +1,4 @@
-# Field trial backlog (FT2–FT148)
+# Field Trial backlog (FT2–FT148)
 
 **Policy:** Docs-first — each FT updates `docs/development/*` (or ADR) when friction appears, then adds a report. Parent Issue: [#29](https://github.com/hideyukiMORI/nene2-node/issues/29).
 

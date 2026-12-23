@@ -18,7 +18,7 @@ Focused recipes for common API features. Each page shows the schema, the routes 
 - [How-to: dynamic sort/filter with ORDER BY injection prevention](dynamic-sort-injection.md)
 - [Inbound Webhook Receiver](inbound-webhook-receiver.md)
 - [Pagination Boundary Attack Prevention](pagination-boundary-attack.md)
-- [How-to: SQL injection defence](sql-injection-defence.md)
+- [How-to: SQL injection defense](sql-injection-defence.md)
 - [How-to: SSRF-safe URL validation](ssrf-safe-url.md)
 - [How-to: multi-tenant isolation](tenant-isolation.md)
 

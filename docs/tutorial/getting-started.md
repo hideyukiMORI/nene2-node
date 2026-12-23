@@ -149,7 +149,7 @@ The server also writes one JSON log line per request to standard output:
 
 ## What `createApp()` gives you
 
-| Route / feature | Behaviour                                                                    |
+| Route / feature | Behavior                                                                     |
 | --------------- | ---------------------------------------------------------------------------- |
 | `GET /`         | Service name and status                                                      |
 | `GET /health`   | `200` with `{"status":"ok"}`; `503` with `"degraded"` when a check fails     |

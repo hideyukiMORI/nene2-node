@@ -1,4 +1,4 @@
-# Field trial report — FT27: Throttle path excludes
+# Field Trial report — FT27: Throttle path excludes
 
 **Date:** 2026-05-22 | **Issue:** [#29](https://github.com/hideyukiMORI/nene2-node/issues/29) | **Security:** required | **Adversarial:** N/A
 

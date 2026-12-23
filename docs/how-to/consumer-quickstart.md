@@ -85,7 +85,7 @@ const nene2 = await createApp({
 
 **Production schema:** use your own migration tool for business tables — see [database-migrations.md](../development/database-migrations.md). The example bootstrap is not a migrator.
 
-## References
+## Related
 
 - [environment-variables.md](../development/environment-variables.md)
 - [composition-root.md](../development/composition-root.md)

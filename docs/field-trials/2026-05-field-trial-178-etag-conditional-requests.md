@@ -8,7 +8,7 @@
 
 ## Objective
 
-Close the HTTP-behaviour parity gap for **content-hash ETags + conditional
+Close the HTTP-behavior parity gap for **content-hash ETags + conditional
 requests**. node already had `parseIfMatchVersion` for numeric optimistic-locking
 versions, but no support for conditional GET (`304`) or content-ETag precondition
 writes (`412`/`428`).
@@ -23,7 +23,7 @@ New `src/http/conditional-request.ts`, exported from `src/index.ts`:
 | `checkNotModified`     | `304` when `If-None-Match` matches or `If-Modified-Since >= L-M`.   |
 | `checkPreconditions`   | `428` (absent+required) / `412` (stale) Problem Details, else null. |
 
-## Behaviour contract
+## Behavior contract
 
 | Header                                | Method | Result                       |
 | ------------------------------------- | ------ | ---------------------------- |

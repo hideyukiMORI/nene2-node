@@ -1,4 +1,4 @@
-# Field trial report — FT74: Bearer on business routes (D4)
+# Field Trial report — FT74: Bearer on business routes (D4)
 
 **Date:** 2026-05-22 | **Issue:** [#63](https://github.com/hideyukiMORI/nene2-node/issues/63) | **Sandbox:** `../nene2-node-FT/ft074-orders-bearer/`
 

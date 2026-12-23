@@ -27,7 +27,7 @@ The two remain separate repositories and packages, and their READMEs link to eac
 
 Point nene2-js at the base URL of your nene2-node server (for example `http://localhost:3000` locally, or the deployed URL). nene2-node itself contains no client code.
 
-## References
+## Related
 
 - nene2-js: https://github.com/hideyukiMORI/nene2-js
 - nene2-js scope: https://github.com/hideyukiMORI/nene2-js/blob/main/docs/scope.md

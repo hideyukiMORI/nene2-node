@@ -10,7 +10,7 @@
 > Item 2 (`createApp()` sync) is **deferred** to its own design ADR (not yet
 > scheduled). 0.2.0 was 1.0 gate 1 ([ADR 0004](../adr/0004-path-to-1.0.md)).
 
-This document catalogued breaking-change candidates for `0.2.0`. The batch
+This document cataloged breaking-change candidates for `0.2.0`. The batch
 shipped in v0.2.0; the per-item sections below are kept as the migration record.
 Future breaking candidates move to "decided" only via ADR + GitHub Issue + PR.
 
@@ -66,7 +66,7 @@ ambiguity when `readExecutor` is also present.
 
 ---
 
-### 4. Drop Node 22 / npm 10 minimum in favour of Node 24 / npm 11
+### 4. Drop Node 22 / npm 10 minimum in favor of Node 24 / npm 11
 
 **Why:** Node 22 LTS enters maintenance mode in 2026-10. Node 24 will be
 the active LTS by then. SQLite is stable (no longer `--experimental-sqlite`)
@@ -79,7 +79,7 @@ from Node 24.
 ### 5. `TokenVerifier.verify` must return `Promise<Record<string, unknown>>`
 
 **Why:** Currently the interface allows sync return (`Record<string, unknown> | Promise<...>`).
-Standardising on `Promise` simplifies implementors and eliminates the union type.  
+Standardizing on `Promise` simplifies implementors and eliminates the union type.  
 **Migration:** `LocalBearerTokenVerifier` already returns sync; wrap in `Promise.resolve`.  
 **Effort:** Low per consumer, but a breaking interface change.
 

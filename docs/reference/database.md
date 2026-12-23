@@ -247,7 +247,7 @@ class MysqlTransactionManager implements DatabaseTransactionManager {
 }
 ```
 
-Takes a connection from the pool for each transaction and releases it afterwards.
+Takes a connection from the pool for each transaction and releases it afterward.
 
 ## PostgreSQL
 
@@ -297,7 +297,7 @@ class PostgresTransactionManager implements DatabaseTransactionManager {
 ```
 
 Takes a client from the pool for each transaction (`BEGIN` / `COMMIT` / `ROLLBACK`) and releases it
-afterwards.
+afterward.
 
 ## SQL helpers
 
@@ -334,7 +334,7 @@ async function searchProducts(db: DatabaseQueryExecutor, input: string) {
 ```
 
 The `||` concatenation works in SQLite and PostgreSQL; on MySQL use `CONCAT('%', ?, '%')` and an escape character other than the backslash. See
-[SQL injection defence](../how-to/sql-injection-defence.md).
+[SQL injection defense](../how-to/sql-injection-defence.md).
 
 ## Timestamps
 

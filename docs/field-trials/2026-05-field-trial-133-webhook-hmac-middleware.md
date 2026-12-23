@@ -1,4 +1,4 @@
-# Field trial report — FT133: Webhook HMAC middleware (D4)
+# Field Trial report — FT133: Webhook HMAC middleware (D4)
 
 **Date:** 2026-05-22 | **Issue:** [#77](https://github.com/hideyukiMORI/nene2-node/issues/77) | **Sandbox:** `../nene2-node-FT/ft133-webhook-hmac/`
 

@@ -1,4 +1,4 @@
-# Field trial report — FT120: Compose profiles dev/prod
+# Field Trial report — FT120: Compose profiles dev/prod
 
 **Date:** 2026-05-22 | **Issue:** [#71](https://github.com/hideyukiMORI/nene2-node/issues/71) | **Difficulty:** D5 | **Campaign:** FT77–126
 

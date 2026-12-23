@@ -57,7 +57,7 @@ Do not merge unvalidated user objects into prototypes or global objects. Prefer 
 
 Run `npm audit` before each release of your app and record why any finding you ignore is acceptable.
 
-## References
+## Related
 
 - [integrations/mcp-boundary.md](../integrations/mcp-boundary.md)
 - [throttle-storage-adapters.md](throttle-storage-adapters.md)

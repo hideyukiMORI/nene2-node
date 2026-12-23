@@ -29,7 +29,7 @@ You do not install a driver yourself. Your repositories talk to a `DatabaseQuery
 | `execute(sql, params)`  | the number of affected rows  |
 | `lastInsertId()`        | the id of the last insert    |
 
-Write SQL with `?` placeholders. The PostgreSQL executor rewrites them to `$1, $2, …` for you, and adds `RETURNING id` to inserts so `insert()` can return the id. Always pass values as parameters; never build SQL by joining strings. See [SQL injection defence](../how-to/sql-injection-defence.md).
+Write SQL with `?` placeholders. The PostgreSQL executor rewrites them to `$1, $2, …` for you, and adds `RETURNING id` to inserts so `insert()` can return the id. Always pass values as parameters; never build SQL by joining strings. See [SQL injection defense](../how-to/sql-injection-defence.md).
 
 ## A SQL repository
 
@@ -311,7 +311,7 @@ For MySQL, use a `mysql://user:password@host:3306/dbname` URL. The `mysql` entry
 
 ## Constraint errors
 
-The framework recognises constraint violations from all three drivers:
+The framework recognizes constraint violations from all three drivers:
 
 | Violation   | Response                                        |
 | ----------- | ----------------------------------------------- |

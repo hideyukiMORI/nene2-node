@@ -1,4 +1,4 @@
-# Field trial report — FT137: Transaction aborted → 422 (D4)
+# Field Trial report — FT137: Transaction aborted → 422 (D4)
 
 **Date:** 2026-05-22 | **Issue:** [#79](https://github.com/hideyukiMORI/nene2-node/issues/79) | **Sandbox:** `../nene2-node-FT/ft137-tx-abort/`
 

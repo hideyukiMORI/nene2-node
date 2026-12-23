@@ -1,4 +1,4 @@
-# Field trial report — FT136: Idempotency in-flight dedupe (D3)
+# Field Trial report — FT136: Idempotency in-flight dedupe (D3)
 
 **Date:** 2026-05-22 | **Issue:** [#77](https://github.com/hideyukiMORI/nene2-node/issues/77)
 

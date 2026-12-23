@@ -1,4 +1,4 @@
-# Field trial report — FT53: Dependency audit cadence
+# Field Trial report — FT53: Dependency audit cadence
 
 **Date:** 2026-05-22 | **Issue:** [#29](https://github.com/hideyukiMORI/nene2-node/issues/29) | **Security:** N/A | **Adversarial:** N/A
 

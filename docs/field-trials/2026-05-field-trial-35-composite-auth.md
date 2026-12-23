@@ -1,4 +1,4 @@
-# Field trial report — FT35: Composite auth patterns
+# Field Trial report — FT35: Composite auth patterns
 
 **Date:** 2026-05-22 | **Issue:** [#29](https://github.com/hideyukiMORI/nene2-node/issues/29) | **Security:** N/A | **Adversarial:** N/A
 

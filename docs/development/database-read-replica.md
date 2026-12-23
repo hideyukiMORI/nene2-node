@@ -2,7 +2,7 @@
 
 Set **`NENE2_NODE_DATABASE_READ_URL`** alongside **`NENE2_NODE_DATABASE_URL`** to expose a second pool on `Nene2App.database.readExecutor`.
 
-## Behaviour
+## Behavior
 
 | Backend    | `readExecutor` when read URL set                                                 |
 | ---------- | -------------------------------------------------------------------------------- |

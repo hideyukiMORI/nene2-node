@@ -94,5 +94,5 @@ Test Files  64 passed (64)
 NENE2 FT177 used `ctype_digit()` on PHP side. This implementation provides equivalent
 strictness via an O(n) char-code loop, achieving the same API surface without regex.
 
-The FT149-177 campaign is now **complete** — all 29 field trials from NENE2 v1.5.111
+The FT149-177 campaign is now **complete** — all 29 Field Trials from NENE2 v1.5.111
 have been implemented in nene2-node at v0.1.25.

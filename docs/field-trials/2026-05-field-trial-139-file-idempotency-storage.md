@@ -1,4 +1,4 @@
-# Field trial report — FT139: File idempotency storage (D4)
+# Field Trial report — FT139: File idempotency storage (D4)
 
 **Date:** 2026-05-22 | **Issue:** [#79](https://github.com/hideyukiMORI/nene2-node/issues/79) | **Sandbox:** `../nene2-node-FT/ft139-file-idempotency/`
 

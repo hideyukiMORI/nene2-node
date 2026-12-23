@@ -1,4 +1,4 @@
-# Field trial report — FT91: Export surface for ValidationException
+# Field Trial report — FT91: Export surface for ValidationException
 
 **Date:** 2026-05-22 | **Issue:** [#71](https://github.com/hideyukiMORI/nene2-node/issues/71) | **Difficulty:** D3 | **Campaign:** FT77–126
 

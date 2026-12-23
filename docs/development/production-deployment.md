@@ -65,7 +65,7 @@ For horizontal scale, use `RedisRateLimitStorage` (ships with the package; needs
 - `/health` — public; may return **503** when the database check fails (degraded).
 - `/machine/health` — requires API key (`X-NENE2-API-Key`); use for orchestrators only.
 
-## References
+## Related
 
 - [environment-variables.md](environment-variables.md)
 - [production-errors.md](production-errors.md)

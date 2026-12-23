@@ -1,4 +1,4 @@
-# Field trial report — FT134: Read replica URL (D4)
+# Field Trial report — FT134: Read replica URL (D4)
 
 **Date:** 2026-05-22 | **Issue:** [#77](https://github.com/hideyukiMORI/nene2-node/issues/77) | **Sandbox:** `../nene2-node-FT/ft134-read-replica/`
 

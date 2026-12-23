@@ -133,7 +133,7 @@ async delete(fileId: number): Promise<void> {
 
 Or use `ON DELETE CASCADE` on the FK definition to let the DB handle it.
 
-## Validation
+## Validation rules
 
 | Field        | Rule                                  |
 | ------------ | ------------------------------------- |

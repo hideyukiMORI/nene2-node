@@ -58,7 +58,7 @@ CREATE TABLE experiment_events (
 | `POST` | `/experiments/:id/events`   | User  |
 | `GET`  | `/experiments/:id/results`  | Admin |
 
-## Status lifecycle
+## State machine
 
 ```
 draft → active → stopped

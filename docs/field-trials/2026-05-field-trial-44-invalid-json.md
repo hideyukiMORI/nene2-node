@@ -1,4 +1,4 @@
-# Field trial report — FT44: invalid-json body parse
+# Field Trial report — FT44: invalid-json body parse
 
 **Date:** 2026-05-22 | **Issue:** [#29](https://github.com/hideyukiMORI/nene2-node/issues/29) | **Security:** N/A | **Adversarial:** required
 

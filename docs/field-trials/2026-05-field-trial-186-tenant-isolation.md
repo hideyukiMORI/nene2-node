@@ -39,7 +39,7 @@ other tenant's data.
 
 - **404 over 403** — `403` confirms a row exists; `404` makes "exists but not
   yours" identical to "absent". The body omits the id for the same reason.
-- **Defence in depth** — the guard complements (does not replace) tenant-scoped
+- **Defense in depth** — the guard complements (does not replace) tenant-scoped
   queries (`WHERE tenant_id = ?`); it backstops read-by-id / nested routes.
 - **Generic `ResourceNotFoundError` is a broader win** — any handler can now
   raise a framework-level 404 instead of reaching for an example-specific error.

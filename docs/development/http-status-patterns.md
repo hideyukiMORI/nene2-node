@@ -41,7 +41,7 @@ app.on(['PUT', 'PATCH', 'DELETE'], '/orders', (c) => {
 });
 ```
 
-## References
+## Related
 
 - [api-error-responses.md](api-error-responses.md)
 - [error-handling.md](error-handling.md)

@@ -1,6 +1,6 @@
 # Development documentation
 
-English reference for framework contributors. Updated from **field trials** (docs-first); see `docs/field-trials/backlog.md`.
+English reference for framework contributors. Updated from **Field Trials** (docs-first); see `docs/field-trials/backlog.md`.
 
 ## Start here
 
@@ -76,6 +76,6 @@ English reference for framework contributors. Updated from **field trials** (doc
 | [openapi-contract-testing.md](openapi-contract-testing.md) | Contract fixtures |
 | [local-development.md](local-development.md)               | `npm run dev`     |
 
-## Field trials
+## Field Trials
 
 Reports: `../field-trials/`. Index: `../field-trials/INDEX.md` (FT1–187). Backlogs/catalogs: `../field-trials/backlog.md`, `../field-trials/ft149-177-backlog.md`, `../field-trials/ft178-349-catalog.md`.

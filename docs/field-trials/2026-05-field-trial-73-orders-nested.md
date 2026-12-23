@@ -1,4 +1,4 @@
-# Field trial report — FT73: nested orders / order_items (D3)
+# Field Trial report — FT73: nested orders / order_items (D3)
 
 **Date:** 2026-05-22 | **Issue:** [#57](https://github.com/hideyukiMORI/nene2-node/issues/57) | **Sandbox:** `../nene2-node-FT/ft073-orders-nested/`
 

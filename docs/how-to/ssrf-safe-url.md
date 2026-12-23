@@ -66,7 +66,7 @@ host) propagates out of `checkUrlSafetyAsync`; catch it and treat the URL as
 unsafe, or the request ends in a `500`.
 
 > Even with resolution, full SSRF safety requires pinning the resolved IP for the
-> actual connection (resolve-then-connect can race). Treat this as defence in
+> actual connection (resolve-then-connect can race). Treat this as defense in
 > depth, not a sole control.
 
 ## Custom schemes

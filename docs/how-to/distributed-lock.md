@@ -49,7 +49,7 @@ return problems.jsonResponse(c, problems.build('not-found', 'Lock not found.', 4
 `acquired: false` is **not** a 4xx — it means "try again later". Don't surface it
 as an error.
 
-## Behaviour & security
+## Behavior & security
 
 | Scenario                                               | Result              |
 | ------------------------------------------------------ | ------------------- |

@@ -1,4 +1,4 @@
-# Field trial report — FT148: UTC `created_at` on example note/tag (D3)
+# Field Trial report — FT148: UTC `created_at` on example note/tag (D3)
 
 **Date:** 2026-05-22 | **Issue:** [#102](https://github.com/hideyukiMORI/nene2-node/issues/102) | **Difficulty:** D3
 

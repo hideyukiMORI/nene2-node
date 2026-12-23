@@ -1,4 +1,4 @@
-# Field trial report — FT[number]: [theme]
+# Field Trial report — FT[number]: [theme]
 
 **Date:** YYYY-MM-DD  
 **Theme:** One-line description  

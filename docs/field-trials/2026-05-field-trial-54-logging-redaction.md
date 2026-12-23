@@ -1,4 +1,4 @@
-# Field trial report — FT54: Logging redaction
+# Field Trial report — FT54: Logging redaction
 
 **Date:** 2026-05-22 | **Issue:** [#29](https://github.com/hideyukiMORI/nene2-node/issues/29) | **Security:** required | **Adversarial:** N/A
 

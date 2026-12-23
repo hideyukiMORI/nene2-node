@@ -1,4 +1,4 @@
-# Field trial report — FT26: Example schema migration
+# Field Trial report — FT26: Example schema migration
 
 **Date:** 2026-05-22 | **Issue:** [#29](https://github.com/hideyukiMORI/nene2-node/issues/29) | **Security:** N/A | **Adversarial:** N/A
 

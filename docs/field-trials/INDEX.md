@@ -1,4 +1,4 @@
-# Field trials index — nene2-node
+# Field Trials index — nene2-node
 
 Culture: `docs/development/field-trial-culture.md`. Backlog FT2–148: [backlog.md](backlog.md); FT149–177: [ft149-177-backlog.md](ft149-177-backlog.md).
 
@@ -193,4 +193,4 @@ Legend: 🔒 = FT# % 3 = 0; 🔍 = FT# % 4 = 0.
 | 184 | 2026-05-29 | [2026-05-field-trial-184-unicode-text-validation.md](2026-05-field-trial-184-unicode-text-validation.md) | Unicode-safe Text Validation (`validateTextField`) | 🔒 | 🔍 |
 | 185 | 2026-05-29 | [2026-05-field-trial-185-ssrf-safe-url.md](2026-05-field-trial-185-ssrf-safe-url.md) | SSRF-safe URL Guard (`checkUrlSafety`) | 🔒 | — |
 | 186 | 2026-05-29 | [2026-05-field-trial-186-tenant-isolation.md](2026-05-field-trial-186-tenant-isolation.md) | Multi-tenant Isolation (`assertTenantScope`, 404) | 🔒 | — |
-| 187 | 2026-05-29 | [2026-05-field-trial-187-sql-injection.md](2026-05-field-trial-187-sql-injection.md) | SQL Injection Defence (`escapeLikePattern` + sandbox) | 🔒 | — |
+| 187 | 2026-05-29 | [2026-05-field-trial-187-sql-injection.md](2026-05-field-trial-187-sql-injection.md) | SQL Injection Defense (`escapeLikePattern` + sandbox) | 🔒 | — |

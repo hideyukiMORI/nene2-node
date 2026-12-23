@@ -1,4 +1,4 @@
-# Field trial report — FT5: JSON body parse 400
+# Field Trial report — FT5: JSON body parse 400
 
 **Date:** 2026-05-22 | **Issue:** [#29](https://github.com/hideyukiMORI/nene2-node/issues/29) | **Security:** N/A | **Adversarial:** N/A
 

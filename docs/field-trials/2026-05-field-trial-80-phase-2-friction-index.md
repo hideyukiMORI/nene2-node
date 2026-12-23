@@ -1,4 +1,4 @@
-# Field trial report — FT80: Phase 2 friction index
+# Field Trial report — FT80: Phase 2 friction index
 
 **Date:** 2026-05-22 | **Issue:** [#71](https://github.com/hideyukiMORI/nene2-node/issues/71) | **Difficulty:** D0 | **Campaign:** FT77–126
 

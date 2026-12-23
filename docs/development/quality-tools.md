@@ -26,7 +26,7 @@ Experimental list stays in sync with the live export surface.
 ## Doc integrity
 
 `npm run docs:check` (`scripts/check-docs.mjs`, part of `npm run check`) fails on
-an unindexed field-trial report, a "current release" string that drifts from
+an unindexed Field Trial report, a "current release" string that drifts from
 `package.json`, or a broken intra-repo Markdown link.
 
 ## Dependency audit

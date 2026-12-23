@@ -1,13 +1,13 @@
 # Field Trial (FT) Culture
 
-nene2-node inherits the **field trial** practice from [NENE2](https://github.com/hideyukiMORI/NENE2) and [nene2-python](https://github.com/hideyukiMORI/nene2-python). FT is how the ecosystem turns small experiments into durable docs, tests, and framework fixes — without guessing from chat alone.
+nene2-node inherits the **Field Trial** practice from [NENE2](https://github.com/hideyukiMORI/NENE2) and [nene2-python](https://github.com/hideyukiMORI/nene2-python). FT is how the ecosystem turns small experiments into durable docs, tests, and framework fixes — without guessing from chat alone.
 
 **Policy index:** `engineering-policy.md`  
 **Workflow:** `workflow.md` (every FT is Issue-driven)
 
-## What a field trial is
+## What a Field Trial is
 
-A field trial is a **bounded experiment** that:
+A Field Trial is a **bounded experiment** that:
 
 1. Implements a realistic slice (feature, Node API, or framework module) in a **sandbox** or `src/example/`.
 2. Runs automated tests and (on a schedule) security review.
@@ -64,11 +64,11 @@ See `docs/scope.md` non-goals: full NENE2 FT parity on day one.
 | **Phase 0–5**          | Runtime, middleware, examples, DB, MCP, first npm publish — ✅ complete (milestones + FT1–66)         |
 | **Phase 6 (FT67–148)** | Application integration campaign — ✅ complete (see `backlog.md`, `2026-05-phase2-friction-index.md`) |
 | **FT149–177**          | Application-domain how-to / catalog batch — ⚠️ **doc-only (D0)**; recorded as prose, not exercised    |
-| **Phase 7 (FT178+)**   | **Deep field trials** — depth over breadth, executable proof over prose (see below)                   |
+| **Phase 7 (FT178+)**   | **Deep Field Trials** — depth over breadth, executable proof over prose (see below)                   |
 
 Phase 0–1 had no FT loop (governance + skeleton routes only).
 
-## Deep field trials (FT178+)
+## Deep Field Trials (FT178+)
 
 Breadth is done. The [FT178–349 catalog](../field-trials/ft178-349-catalog.md)
 classifies 62/108 upstream themes as **skip** (pure app-domain, out of node's
@@ -85,18 +85,18 @@ to FT178.
 
 ### Where the proof lives
 
-| FT shape                                     | Proof                                                                                                                                                                                                                                                                    |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Pure framework helper (ETag, pagination)     | **In-tree Vitest unit tests** — sufficient; no sandbox needed (FT178).                                                                                                                                                                                                   |
-| App-surface security / behaviour (🔒 bucket) | **An in-tree integration test** (`tests/security/…`, `createApp` / in-memory SQLite) so the attack matrix runs in CI (FT179, FT187). A `../nene2-node-FT/ftNNN-*` sandbox + `probe.mjs` is an **optional exploratory companion** — local-only, not the system of record. |
+| FT shape                                    | Proof                                                                                                                                                                                                                                                                    |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Pure framework helper (ETag, pagination)    | **In-tree Vitest unit tests** — sufficient; no sandbox needed (FT178).                                                                                                                                                                                                   |
+| App-surface security / behavior (🔒 bucket) | **An in-tree integration test** (`tests/security/…`, `createApp` / in-memory SQLite) so the attack matrix runs in CI (FT179, FT187). A `../nene2-node-FT/ftNNN-*` sandbox + `probe.mjs` is an **optional exploratory companion** — local-only, not the system of record. |
 
 Proof must be **reproducible in CI**, not local-only: prefer the in-tree test.
 
 ### Guardrails (do not copy PHP wholesale)
 
 - **No app-breadth.** Do not build a gallery of CRUD example apps to mirror
-  PHP's `NENE2-examples`. node's sandboxes are framework-behaviour/security
-  validation slices, not a sample catalogue. App-domain logic stays out of scope
+  PHP's `NENE2-examples`. node's sandboxes are framework-behavior/security
+  validation slices, not a sample catalog. App-domain logic stays out of scope
   (`docs/scope.md`).
 - **`nene2-node-FT` stays local validation scratch** — it is not a published
   repo. node's consumer-facing examples already ship **in-package** via
@@ -255,7 +255,7 @@ When asked to run or document an FT:
 
 ## References
 
-- NENE2 LLM field trial: `../NENE2/docs/integrations/llm-field-trial.md`
+- NENE2 LLM Field Trial: `../NENE2/docs/integrations/llm-field-trial.md`
 - NENE2 report skeleton: `../NENE2/docs/templates/field-trial-report.md`
 - nene2-python INDEX: `../nene2-python/docs/field-trials/INDEX.md` (🔒 security / 🔍 cracker legend)
 - nene2-python report template: `../nene2-python/docs/templates/field-trial-report.md` (full OWASP + personas, Japanese)

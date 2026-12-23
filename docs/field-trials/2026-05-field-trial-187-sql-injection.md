@@ -1,4 +1,4 @@
-# FT187 — SQL injection defence (`escapeLikePattern` + proof sandbox)
+# FT187 — SQL injection defense (`escapeLikePattern` + proof sandbox)
 
 **Date:** 2026-05-29
 **Status:** ✅ Complete

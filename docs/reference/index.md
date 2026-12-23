@@ -44,7 +44,7 @@ Read `authClaims` with [`authSubFromContext()`](errors.md#authsubfromcontext) or
 
 The tiers come from [API stability](../STABILITY.md):
 
-- **Stable** — changing the signature or behaviour is a breaking change.
+- **Stable** — changing the signature or behavior is a breaking change.
 - **Experimental** — may change in a patch release.
 
 Under 0.x, any change that requires edits in your code counts as breaking.

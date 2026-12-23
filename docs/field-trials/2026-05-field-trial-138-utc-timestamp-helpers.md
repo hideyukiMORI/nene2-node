@@ -1,4 +1,4 @@
-# Field trial report — FT138: UTC timestamp helpers (D3)
+# Field Trial report — FT138: UTC timestamp helpers (D3)
 
 **Date:** 2026-05-22 | **Issue:** [#79](https://github.com/hideyukiMORI/nene2-node/issues/79)
 

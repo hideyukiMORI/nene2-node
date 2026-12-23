@@ -62,7 +62,7 @@ The **contract source of truth** remains **NENE2** `docs/openapi/openapi.yaml`. 
 
 ## Versioning
 
-- **`0.1.x`** — active patch cadence during Phase 2 field trials; latest release tracked in [CHANGELOG.md](../CHANGELOG.md).
+- **`0.1.x`** — active patch cadence during Phase 2 Field Trials; latest release tracked in [CHANGELOG.md](../CHANGELOG.md).
 - Bump **patch** when FT work ships on `main` (`docs/development/release-process.md`).
 - Move to **`0.2.0`** when a breaking change to the published `@hideyukimori/nene2-framework` API is required (see FT#123 / semver policy report).
 - Align **major** bumps with breaking framework surface or incompatible OpenAPI tracking changes; document NENE2 tag mapping in CHANGELOG.

@@ -1,4 +1,4 @@
-# Field trial report — FT75: order + items in one transaction (D4)
+# Field Trial report — FT75: order + items in one transaction (D4)
 
 **Date:** 2026-05-22 | **Issue:** [#65](https://github.com/hideyukiMORI/nene2-node/issues/65) | **Sandbox:** `../nene2-node-FT/ft075-order-transaction/`
 

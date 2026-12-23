@@ -1,4 +1,4 @@
-# Field trial report — FT135: File-backed throttle storage (D4)
+# Field Trial report — FT135: File-backed throttle storage (D4)
 
 **Date:** 2026-05-22 | **Issue:** [#77](https://github.com/hideyukiMORI/nene2-node/issues/77) | **Sandbox:** `../nene2-node-FT/ft135-file-throttle/`
 

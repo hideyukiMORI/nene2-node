@@ -1,4 +1,4 @@
-# Field trial report — FT67: npm greenfield install
+# Field Trial report — FT67: npm greenfield install
 
 **Date:** 2026-05-22 | **Issue:** [#29](https://github.com/hideyukiMORI/nene2-node/issues/29) | **Sandbox:** `../nene2-node-FT/ft067-greenfield-install/`
 

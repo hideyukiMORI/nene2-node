@@ -125,7 +125,7 @@ app.post('/users/:userId/feed', async (c) => {
 });
 ```
 
-## Sample response
+## Example response
 
 ```json
 {
