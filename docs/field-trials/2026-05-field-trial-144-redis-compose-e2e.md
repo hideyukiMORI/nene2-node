@@ -1,4 +1,4 @@
-# Field trial report — FT144: Redis Compose E2E (D3)
+# Field Trial report — FT144: Redis Compose E2E (D3)
 
 **Date:** 2026-05-22 | **Issue:** [#83](https://github.com/hideyukiMORI/nene2-node/issues/83) | **Sandbox:** `../nene2-node-FT/ft144-redis-compose/`
 

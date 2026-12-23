@@ -160,7 +160,7 @@ function validateTextField(
 ```
 
 Checks one text value and records at most one error in `collector`. It does not throw on invalid
-input and does not change or normalise the text.
+input and does not change or normalize the text.
 
 | Code           | When                                       |
 | -------------- | ------------------------------------------ |

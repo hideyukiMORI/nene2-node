@@ -251,7 +251,7 @@ Checks the URL without DNS lookups:
 - `invalid_url` — `new URL(url)` fails.
 - `blocked_scheme` — the scheme is not in `allowedSchemes`.
 - `blocked_host` — empty host, `localhost` or `*.localhost` (with or without a trailing dot), or an
-  IP literal in a blocked range. IPv4 literals are also recognised in decimal and hex forms (for
+  IP literal in a blocked range. IPv4 literals are also recognized in decimal and hex forms (for
   example `2130706433`, `0x7f000001`); octal and short forms (`0177.0.0.1`, `127.1`) are turned into
   dotted form by the URL parser. IPv6 literals are parsed, so non-canonical spellings such as
   `0:0:0:0:0:0:0:1` are classified like `::1`.
@@ -310,7 +310,7 @@ function isPrivateIp(ip: string): boolean;
 ```
 
 `true` when `ip` is an IPv4 or IPv6 address in a blocked range listed above. Decimal, hex, octal
-and short IPv4 forms (`2130706433`, `0x7f000001`, `0177.0.0.1`, `127.1`) are normalised first. Any
+and short IPv4 forms (`2130706433`, `0x7f000001`, `0177.0.0.1`, `127.1`) are normalized first. Any
 other string returns `false`.
 
 ### `normaliseIpv4`

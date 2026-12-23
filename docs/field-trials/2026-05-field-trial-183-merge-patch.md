@@ -22,7 +22,7 @@ immutable-field rejection so PATCH endpoints are safe and consistent.
   objects merge recursively; arrays/scalars replace wholesale; `{}` is a no-op
   clone. Target never mutated.
 - **`options.defaults`** — `null` on a key with a configured default resets to
-  that default instead of deleting (the FT326 "reset to default" behaviour).
+  that default instead of deleting (the FT326 "reset to default" behavior).
 - **`options.immutable`** — forbidden keys → `ValidationException` (422, code
   `immutable`).
 - **`options.allowed`** — optional allowlist; unknown keys → 422 (`unknown_field`).

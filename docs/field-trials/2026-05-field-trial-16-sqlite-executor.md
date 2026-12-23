@@ -1,4 +1,4 @@
-# Field trial report — FT16: SQLite query executor
+# Field Trial report — FT16: SQLite query executor
 
 **Date:** 2026-05-22 | **Issue:** [#29](https://github.com/hideyukiMORI/nene2-node/issues/29) | **Security:** N/A | **Adversarial:** required
 

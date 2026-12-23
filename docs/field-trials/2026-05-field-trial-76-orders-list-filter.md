@@ -1,4 +1,4 @@
-# Field trial report — FT76: list / filter / pagination (D4)
+# Field Trial report — FT76: list / filter / pagination (D4)
 
 **Date:** 2026-05-22 | **Issue:** [#68](https://github.com/hideyukiMORI/nene2-node/issues/68) | **Sandbox:** `../nene2-node-FT/ft076-orders-list-filter/`
 

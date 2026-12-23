@@ -1,4 +1,4 @@
-# Field trial report — FT123: Semver breaking policy
+# Field Trial report — FT123: Semver breaking policy
 
 **Date:** 2026-05-22 | **Issue:** [#71](https://github.com/hideyukiMORI/nene2-node/issues/71) | **Difficulty:** D0 | **Campaign:** FT77–126
 

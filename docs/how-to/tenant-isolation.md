@@ -9,7 +9,7 @@ rows — and a cross-tenant attempt should return **404, not 403**, so an attack
 cannot tell whether a resource exists. `assertTenantScope` is the tenant counterpart
 of `assertResourceOwner` (BOLA), but throws `ResourceNotFoundError` (→ 404).
 
-## Defence in depth
+## Defense in depth
 
 1. **Scope every query** by tenant: `... WHERE tenant_id = ?`. This is the
    primary control.

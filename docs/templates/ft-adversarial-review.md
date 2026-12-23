@@ -6,7 +6,7 @@
 
 Copy into the FT report. Write in **English**. Do **not** publish step-by-step weaponized exploits — record **attack category**, **count tried**, **breaches**, and **safe failure evidence** (status + Problem Details only).
 
-Inherited from nene2-python FT200+ and NENE2 FT “クラッカー攻撃試験” (e.g. ATK-01…12 all pass).
+Inherited from nene2-python FT200+ and NENE2 FT “クラッカー攻撃試験” (e.g. ATK-01 through ATK-12 all pass).
 
 ---
 

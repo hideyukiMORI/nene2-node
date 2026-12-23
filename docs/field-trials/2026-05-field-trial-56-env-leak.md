@@ -1,4 +1,4 @@
-# Field trial report — FT56: Env leak prevention
+# Field Trial report — FT56: Env leak prevention
 
 **Date:** 2026-05-22 | **Issue:** [#29](https://github.com/hideyukiMORI/nene2-node/issues/29) | **Security:** N/A | **Adversarial:** required
 

@@ -1,4 +1,4 @@
-# Field trial report — FT142: Redis idempotency storage (D4)
+# Field Trial report — FT142: Redis idempotency storage (D4)
 
 **Date:** 2026-05-22 | **Issue:** [#81](https://github.com/hideyukiMORI/nene2-node/issues/81)
 

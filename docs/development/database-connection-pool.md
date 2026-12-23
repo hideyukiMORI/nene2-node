@@ -40,7 +40,7 @@ Opening two pools against the same URL (e.g. `createDatabaseRuntime` + `createAp
 
 `:memory:` and `file:` URLs use a single `node:sqlite` handle — no pool env vars apply.
 
-## References
+## Related
 
 - [database-read-replica.md](database-read-replica.md)
 - [database-migrations.md](database-migrations.md)

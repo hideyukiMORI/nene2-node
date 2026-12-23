@@ -1,4 +1,4 @@
-# Field trial report — FT106: Partial TX failure messaging
+# Field Trial report — FT106: Partial TX failure messaging
 
 **Date:** 2026-05-22 | **Issue:** [#71](https://github.com/hideyukiMORI/nene2-node/issues/71) | **Difficulty:** D4 | **Campaign:** FT77–126
 

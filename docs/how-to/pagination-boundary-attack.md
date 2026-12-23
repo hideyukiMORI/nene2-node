@@ -23,7 +23,7 @@ rejected. Similar surprises:
 | `"1"×50+"x"` | `1.11…e+49`       | 422, < 10 ms     |
 
 These silent coercions allow clients to bypass range checks (e.g., `limit=1.5` passes
-`>= 1` with `parseInt`) and leak parsing behaviour.
+`>= 1` with `parseInt`) and leak parsing behavior.
 
 ## Solution: digit-only O(n) check
 

@@ -43,7 +43,7 @@ and an end-to-end nested-order payload producing
 - **No fail-fast** — collect all errors so a client fixes the whole payload at
   once, not one field per round-trip.
 - **snake_case codes** — `ValidationError` rejects codes with spaces; the how-to
-  standardises on `required` / `min_value` / `max_length` / `invalid_type`
+  standardizes on `required` / `min_value` / `max_length` / `invalid_type`
   (PHP's hyphenated `min-value` mapped to node house style).
 
 ## Friction

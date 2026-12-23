@@ -246,7 +246,7 @@ interface ResolveHttpErrorOptions {
 function classifyDatabaseError(error: unknown): DatabaseConstraintKind | undefined;
 ```
 
-Recognises constraint violations from the three supported drivers. It checks `error` and then
+Recognizes constraint violations from the three supported drivers. It checks `error` and then
 `error.cause`.
 
 | Driver          | `unique`                                                                         | `foreign_key`                                                                             |

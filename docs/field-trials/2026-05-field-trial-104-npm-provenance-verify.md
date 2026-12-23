@@ -1,4 +1,4 @@
-# Field trial report — FT104: npm provenance verify
+# Field Trial report — FT104: npm provenance verify
 
 **Date:** 2026-05-22 | **Issue:** [#71](https://github.com/hideyukiMORI/nene2-node/issues/71) | **Difficulty:** D2 | **Campaign:** FT77–126
 

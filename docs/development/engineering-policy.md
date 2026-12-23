@@ -37,7 +37,7 @@ Upstream references:
 | Security prohibitions and requirements  | `security-policy.md`                      | nene2-python CLAUDE §3            |
 | Pre-PR checklists                       | `self-review.md` + `docs/review/*.md`     | NENE2 `self-review.md`            |
 | Issue-driven lifecycle                  | `../workflow.md`                          | NENE2 `workflow.md`               |
-| Field trial (FT) culture                | `field-trial-culture.md`                  | NENE2 / nene2-python FT loops     |
+| Field Trial (FT) culture                | `field-trial-culture.md`                  | NENE2 / nene2-python FT loops     |
 | FT DX personas / security / adversarial | `../templates/ft-*.md`                    | nene2-python FT report appendices |
 | Commits and branches                    | `commit-conventions.md`, `../workflow.md` | Shared ecosystem                  |
 | Scope boundaries                        | `../scope.md`                             | ADR 0001                          |

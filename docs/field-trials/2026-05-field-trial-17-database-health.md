@@ -1,4 +1,4 @@
-# Field trial report — FT17: Database health → 503
+# Field Trial report — FT17: Database health → 503
 
 **Date:** 2026-05-22 | **Issue:** [#29](https://github.com/hideyukiMORI/nene2-node/issues/29) | **Security:** N/A | **Adversarial:** N/A
 

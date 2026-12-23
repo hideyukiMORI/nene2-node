@@ -8,7 +8,7 @@
 
 ## Objective
 
-node had no lock primitive to serialise exclusive access to a named resource
+node had no lock primitive to serialize exclusive access to a named resource
 (payment, file, job). Add a leased lock with owner verification and TTL expiry.
 
 ## Deliverable (🔧new framework)
@@ -41,7 +41,7 @@ injectable clock.
 ## Design notes
 
 - **Pluggable storage.** Default `InMemoryLockStorage` is process-local —
-  enough for single-node serialisation. Multi-instance needs a shared store with
+  enough for single-node serialization. Multi-instance needs a shared store with
   an **atomic** acquire (Redis `SET NX PX`); a plain get-then-set is not safe.
   Documented in the how-to.
 - **Expired re-acquisition is intentional** (ATK-03) — the TTL is how a crashed

@@ -1,4 +1,4 @@
-# Field trial report — FT39: Test fixtures hygiene
+# Field Trial report — FT39: Test fixtures hygiene
 
 **Date:** 2026-05-22 | **Issue:** [#29](https://github.com/hideyukiMORI/nene2-node/issues/29) | **Security:** required | **Adversarial:** N/A
 

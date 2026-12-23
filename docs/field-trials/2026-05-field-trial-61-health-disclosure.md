@@ -1,4 +1,4 @@
-# Field trial report — FT61: Health 503 disclosure
+# Field Trial report — FT61: Health 503 disclosure
 
 **Date:** 2026-05-22 | **Issue:** [#29](https://github.com/hideyukiMORI/nene2-node/issues/29) | **Security:** N/A | **Adversarial:** N/A
 

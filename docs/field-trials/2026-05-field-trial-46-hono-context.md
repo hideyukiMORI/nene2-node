@@ -1,4 +1,4 @@
-# Field trial report — FT46: Hono context variables
+# Field Trial report — FT46: Hono context variables
 
 **Date:** 2026-05-22 | **Issue:** [#29](https://github.com/hideyukiMORI/nene2-node/issues/29) | **Security:** N/A | **Adversarial:** N/A
 

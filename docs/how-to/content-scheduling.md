@@ -22,7 +22,7 @@ CREATE TABLE articles (
 );
 ```
 
-## Status lifecycle
+## State machine
 
 ```
 draft ─► scheduled ─► published ─► archived

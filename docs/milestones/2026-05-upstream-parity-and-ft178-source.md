@@ -5,7 +5,7 @@
 **Upstream:** PHP [NENE2](https://github.com/hideyukiMORI/NENE2) (sibling checkout `../NENE2`)
 
 This note records where the upstream PHP project stands and where node's next
-field-trial backlog comes from, so the FT178+ phase can start from facts rather
+Field Trial backlog comes from, so the FT178+ phase can start from facts rather
 than a fresh investigation each session.
 
 ---

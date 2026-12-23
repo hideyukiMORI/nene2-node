@@ -1,4 +1,4 @@
-# Field trial report — FT89: SQLite file lock on WAL
+# Field Trial report — FT89: SQLite file lock on WAL
 
 **Date:** 2026-05-22 | **Issue:** [#71](https://github.com/hideyukiMORI/nene2-node/issues/71) | **Difficulty:** D2 | **Campaign:** FT77–126
 

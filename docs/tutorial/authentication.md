@@ -211,7 +211,7 @@ const exp = Math.floor(Date.now() / 1000) + 60 * 60;
 console.log(new LocalBearerTokenVerifier(secret).issue({ sub, exp }));
 ```
 
-The token is valid for one hour. `LocalBearerTokenVerifier` checks the signature, rejects any algorithm other than HS256, and honours `exp` and `nbf`.
+The token is valid for one hour. `LocalBearerTokenVerifier` checks the signature, rejects any algorithm other than HS256, and honors `exp` and `nbf`.
 
 ```bash
 TOKEN=$(npx tsx --env-file=.env scripts/issue-token.ts alice)

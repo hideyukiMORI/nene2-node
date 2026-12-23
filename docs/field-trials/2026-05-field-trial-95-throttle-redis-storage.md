@@ -1,4 +1,4 @@
-# Field trial report — FT95: Throttle Redis storage
+# Field Trial report — FT95: Throttle Redis storage
 
 **Date:** 2026-05-22 | **Issue:** [#71](https://github.com/hideyukiMORI/nene2-node/issues/71) | **Difficulty:** D4 | **Campaign:** FT77–126
 

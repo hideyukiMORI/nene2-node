@@ -1,4 +1,4 @@
-# Field trial report — FT126: Campaign wrap FT127+
+# Field Trial report — FT126: Campaign wrap FT127+
 
 **Date:** 2026-05-22 | **Issue:** [#71](https://github.com/hideyukiMORI/nene2-node/issues/71) | **Difficulty:** D0 | **Campaign:** FT77–126
 

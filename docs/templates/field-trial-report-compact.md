@@ -1,4 +1,4 @@
-# Field trial report — FT[N]: [theme]
+# Field Trial report — FT[N]: [theme]
 
 **Date:** YYYY-MM-DD | **Issue:** #… | **Security:** N/A / required | **Adversarial:** N/A / required
 

@@ -87,7 +87,7 @@ Ship `@hideyukimori/nene2-framework` where a team can run a NENE2-compatible API
 
 ---
 
-## Phase 6 — Application integration (field trials) ✅
+## Phase 6 — Application integration (Field Trials) ✅
 
 Phase 2 FT campaign **FT67–148** complete (see [backlog](field-trials/backlog.md), [friction index](field-trials/2026-05-phase2-friction-index.md)).
 
@@ -110,7 +110,7 @@ FT campaign **FT149–177** complete (see [backlog](field-trials/ft149-177-backl
 
 ---
 
-## Phase 8 — Deep field trials (FT178–187) ✅
+## Phase 8 — Deep Field Trials (FT178–187) ✅
 
 Depth over breadth (see [catalog](field-trials/ft178-349-catalog.md)) — 11 new framework helpers, **released as v0.1.26** (2026-05-29).
 
@@ -128,7 +128,7 @@ North star: **robust, fast, hesitation-free AI development.** Principle: every
 recurring agent decision becomes a rule (doc), guardrail (CI/test), or automation
 (script). Full plan: [ADR 0003](adr/0003-ai-velocity-hardening.md).
 
-Prioritised by leverage:
+Prioritized by leverage:
 
 - [x] **A1** Public API surface snapshot test (`tests/api/public-surface.test.ts`) — catches unintended export/type changes; update with `vitest -u`
 - [x] **A2** Doc-integrity check (`scripts/check-docs.mjs`, in `npm run check` + CI) — INDEX == reports, no broken intra-repo links, current-release == `package.json`
@@ -144,7 +144,7 @@ Start order: **A1 → A2 → B4**.
 
 ---
 
-## Field trials
+## Field Trials
 
 See `docs/development/field-trial-culture.md`. **FT1–187** complete; index: `docs/field-trials/INDEX.md`. The FT178–349 catalog's actionable bucket is closed (see [catalog Progress](field-trials/ft178-349-catalog.md)). Next: **Phase 9** AI-velocity hardening (above); optionally a new FT range (PHP FT350+) or **0.2.0** breaking-change inventory ([decisions pending](milestones/semver-0.2.0-breaking-inventory.md)).
 

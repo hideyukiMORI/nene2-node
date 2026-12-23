@@ -1,4 +1,4 @@
-# Field trial report — FT14: Note CRUD domain
+# Field Trial report — FT14: Note CRUD domain
 
 **Date:** 2026-05-22 | **Issue:** [#29](https://github.com/hideyukiMORI/nene2-node/issues/29) | **Security:** N/A | **Adversarial:** N/A
 

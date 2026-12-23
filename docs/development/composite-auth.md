@@ -38,7 +38,7 @@ const { app } = await createApp({
 
 Avoid accepting "API key OR Bearer" on the same path inside one middleware: keeping each scheme on its own paths makes it obvious which credential a route expects.
 
-## References
+## Related
 
 - [composition-root.md](composition-root.md)
 - [node-security-practices.md](node-security-practices.md)

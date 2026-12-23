@@ -1,4 +1,4 @@
-# Field trial report — FT2: Problem Details factory
+# Field Trial report — FT2: Problem Details factory
 
 **Date:** 2026-05-22 | **Issue:** [#29](https://github.com/hideyukiMORI/nene2-node/issues/29) | **Security:** N/A | **Adversarial:** N/A
 

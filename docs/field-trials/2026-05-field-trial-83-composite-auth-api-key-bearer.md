@@ -1,4 +1,4 @@
-# Field trial report — FT83: Composite auth API key + Bearer
+# Field Trial report — FT83: Composite auth API key + Bearer
 
 **Date:** 2026-05-22 | **Issue:** [#71](https://github.com/hideyukiMORI/nene2-node/issues/71) | **Difficulty:** D4 | **Campaign:** FT77–126
 

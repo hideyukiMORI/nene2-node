@@ -1,4 +1,4 @@
-# Field trial report — FT1: Middleware stack validation
+# Field Trial report — FT1: Middleware stack validation
 
 **Date:** 2026-05-22  
 **Theme:** Validate Phase 2b middleware pipeline order, configuration, and automated coverage in `createApp()`  

@@ -1,4 +1,4 @@
-# Field trial report — FT145: MySQL read replica Compose E2E (D3)
+# Field Trial report — FT145: MySQL read replica Compose E2E (D3)
 
 **Date:** 2026-05-22 | **Issue:** [#85](https://github.com/hideyukiMORI/nene2-node/issues/85) | **Sandbox:** `../nene2-node-FT/ft145-mysql-read-replica/`
 

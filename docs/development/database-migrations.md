@@ -98,7 +98,7 @@ Using one MySQL database for both app tables and `/examples/*` is possible for l
 - **Production:** run your migrator before serving traffic; the framework bootstrap must not be the only schema-change mechanism
 - **Tests:** run your migrator against a disposable database (a container or a CI service database)
 
-## Anti-patterns
+## What NOT to do
 
 | Do not                                               | Why                                                                             |
 | ---------------------------------------------------- | ------------------------------------------------------------------------------- |
@@ -107,7 +107,7 @@ Using one MySQL database for both app tables and `/examples/*` is possible for l
 | Skip migrations on MySQL/Postgres deploy             | Pool connects but columns may not match entity code                             |
 | Assume nene2-node copies PHP NENE2 migration tooling | PHP runtime development stays in [NENE2](https://github.com/hideyukiMORI/NENE2) |
 
-## References
+## Related
 
 - [transactions.md](transactions.md) — `transactional()` and `runTransaction()`
 - [composition-root.md](composition-root.md) — `createApp()` options

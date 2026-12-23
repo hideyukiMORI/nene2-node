@@ -1,4 +1,4 @@
-# Field trial report — FT119: SSL in mysql/postgres URLs
+# Field Trial report — FT119: SSL in mysql/postgres URLs
 
 **Date:** 2026-05-22 | **Issue:** [#71](https://github.com/hideyukiMORI/nene2-node/issues/71) | **Difficulty:** D4 | **Campaign:** FT77–126
 

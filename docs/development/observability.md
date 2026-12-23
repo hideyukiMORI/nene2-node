@@ -46,7 +46,7 @@ Use the same request id in application logs by reading it from context after mid
 | `Authorization` / API keys     | **no**                                                            |
 | Full JSON body                 | **no** (unless you have a dedicated audit pipeline with a policy) |
 
-## References
+## Related
 
 - [environment-variables.md](environment-variables.md)
 - [middleware-pipeline.md](middleware-pipeline.md)

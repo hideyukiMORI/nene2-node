@@ -1,4 +1,4 @@
-# Field trial report — FT60: Production deployment security pass
+# Field Trial report — FT60: Production deployment security pass
 
 **Date:** 2026-05-22 | **Issue:** [#29](https://github.com/hideyukiMORI/nene2-node/issues/29) | **Security:** required | **Adversarial:** required
 

@@ -1,4 +1,4 @@
-# Field trial report — FT84: Idempotency-Key header
+# Field Trial report — FT84: Idempotency-Key header
 
 **Date:** 2026-05-22 | **Issue:** [#71](https://github.com/hideyukiMORI/nene2-node/issues/71) | **Difficulty:** D4 | **Campaign:** FT77–126
 

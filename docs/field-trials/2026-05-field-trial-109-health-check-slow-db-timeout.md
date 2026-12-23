@@ -1,4 +1,4 @@
-# Field trial report — FT109: Health check slow DB timeout
+# Field Trial report — FT109: Health check slow DB timeout
 
 **Date:** 2026-05-22 | **Issue:** [#71](https://github.com/hideyukiMORI/nene2-node/issues/71) | **Difficulty:** D3 | **Campaign:** FT77–126
 

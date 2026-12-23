@@ -1,4 +1,4 @@
-# Field trial report — FT51: Timing-safe secret compare
+# Field Trial report — FT51: Timing-safe secret compare
 
 **Date:** 2026-05-22 | **Issue:** [#29](https://github.com/hideyukiMORI/nene2-node/issues/29) | **Security:** required | **Adversarial:** N/A
 

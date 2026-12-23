@@ -1,4 +1,4 @@
-# Field trials — nene2-node
+# Field Trials — nene2-node
 
 Reports from bounded experiments live here. Culture and rules: `docs/development/field-trial-culture.md`.
 

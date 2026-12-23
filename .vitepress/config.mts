@@ -355,7 +355,7 @@ export default defineConfig({
             link: '/how-to/slug-management',
           },
           {
-            text: 'How-to: SQL injection defence',
+            text: 'How-to: SQL injection defense',
             link: '/how-to/sql-injection-defence',
           },
           {

@@ -2,9 +2,9 @@
 category: security
 ---
 
-# How-to: SQL injection defence
+# How-to: SQL injection defense
 
-Three injection surfaces, three defences.
+Three injection surfaces, three defenses.
 
 ## 1. Value injection → parameterized queries
 
@@ -67,7 +67,7 @@ const sql = `SELECT * FROM products ORDER BY ${column} ${order} LIMIT ?`;
 `sort=id; DROP TABLE products` → `422`; only allowlisted columns reach the SQL,
 and `order` is always `asc` or `desc`.
 
-## Related defences (already in the framework)
+## Related defenses (already in the framework)
 
 | Concern                 | Helper                                              |
 | ----------------------- | --------------------------------------------------- |

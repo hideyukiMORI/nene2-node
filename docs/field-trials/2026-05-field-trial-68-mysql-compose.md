@@ -1,4 +1,4 @@
-# Field trial report — FT68: MySQL Docker Compose friction
+# Field Trial report — FT68: MySQL Docker Compose friction
 
 **Date:** 2026-05-22 | **Issue:** [#29](https://github.com/hideyukiMORI/nene2-node/issues/29) | **Sandbox:** `../nene2-node-FT/ft068-mysql-compose/`
 

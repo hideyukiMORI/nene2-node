@@ -1,4 +1,4 @@
-# Field trial report — FT40: Multi-domain SQLite
+# Field Trial report — FT40: Multi-domain SQLite
 
 **Date:** 2026-05-22 | **Issue:** [#29](https://github.com/hideyukiMORI/nene2-node/issues/29) | **Security:** N/A | **Adversarial:** required
 

@@ -97,7 +97,7 @@ When `NENE2_NODE_APP_DEBUG=true` (the default outside production), unexpected er
 | `app.notFound` | No route matched (including one of your own paths requested with an unregistered method) | `not-found` | `The requested resource was not found.` |
 | Domain handler | `ResourceNotFoundError` or your own handler                                              | `not-found` | generic or entity-specific, per handler |
 
-## References
+## Related
 
 - [api-error-responses.md](api-error-responses.md)
 - [database-constraint-errors.md](database-constraint-errors.md)

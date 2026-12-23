@@ -1,4 +1,4 @@
-# Field trial report — FT130: Optimistic version / If-Match (D4)
+# Field Trial report — FT130: Optimistic version / If-Match (D4)
 
 **Date:** 2026-05-22 | **Issue:** [#75](https://github.com/hideyukiMORI/nene2-node/issues/75) | **Sandbox:** `../nene2-node-FT/ft130-optimistic-version/`
 

@@ -34,7 +34,7 @@ interface CircuitBreaker {
 }
 ```
 
-| Member            | Behaviour                                                                                 |
+| Member            | Behavior                                                                                  |
 | ----------------- | ----------------------------------------------------------------------------------------- |
 | `state`           | Current state. Reading it moves `open` to `half-open` once `resetTimeoutMs` has passed.   |
 | `isCallAllowed()` | `true` when closed, or half-open with no trial call running. Applies the same transition. |
@@ -153,7 +153,7 @@ interface LockManager {
 }
 ```
 
-| Method    | Behaviour                                                                                                                                                                                                           |
+| Method    | Behavior                                                                                                                                                                                                            |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `acquire` | Takes the lock with the storage's atomic `putIfAbsent`. Returns the record, or `null` while another owner holds a live lock. If `owner` already holds it, the lease is replaced (new `acquiredAt` and `expiresAt`). |
 | `release` | `'released'`, `'not-found'` (absent or expired) or `'forbidden'` (held by another owner).                                                                                                                           |

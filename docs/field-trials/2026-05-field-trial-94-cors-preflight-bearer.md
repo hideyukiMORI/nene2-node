@@ -1,4 +1,4 @@
-# Field trial report — FT94: CORS preflight + Bearer
+# Field Trial report — FT94: CORS preflight + Bearer
 
 **Date:** 2026-05-22 | **Issue:** [#71](https://github.com/hideyukiMORI/nene2-node/issues/71) | **Difficulty:** D3 | **Campaign:** FT77–126
 

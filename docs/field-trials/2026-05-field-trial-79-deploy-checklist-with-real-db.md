@@ -1,4 +1,4 @@
-# Field trial report — FT79: Deploy checklist with real DB
+# Field Trial report — FT79: Deploy checklist with real DB
 
 **Date:** 2026-05-22 | **Issue:** [#71](https://github.com/hideyukiMORI/nene2-node/issues/71) | **Difficulty:** D5 | **Campaign:** FT77–126
 

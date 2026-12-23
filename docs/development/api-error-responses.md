@@ -170,7 +170,7 @@ Every error-path test should assert:
 - `title` present
 - `errors` structure when applicable
 
-## References
+## Related
 
 - [error-handling.md](error-handling.md) — how thrown errors map to responses
 - [production-errors.md](production-errors.md) — what clients see in production

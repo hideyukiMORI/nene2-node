@@ -1,4 +1,4 @@
-# Field trial report — FT77: Compose app+DB+env template
+# Field Trial report — FT77: Compose app+DB+env template
 
 **Date:** 2026-05-22 | **Issue:** [#71](https://github.com/hideyukiMORI/nene2-node/issues/71) | **Difficulty:** D5 | **Campaign:** FT77–126
 

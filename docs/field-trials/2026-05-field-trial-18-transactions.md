@@ -1,4 +1,4 @@
-# Field trial report — FT18: SQLite transactions
+# Field Trial report — FT18: SQLite transactions
 
 **Date:** 2026-05-22 | **Issue:** [#29](https://github.com/hideyukiMORI/nene2-node/issues/29) | **Security:** required | **Adversarial:** N/A
 

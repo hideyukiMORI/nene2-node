@@ -1,4 +1,4 @@
-# Field trial report — FT131: JWT `sub` throttle key (D3)
+# Field Trial report — FT131: JWT `sub` throttle key (D3)
 
 **Date:** 2026-05-22 | **Issue:** [#75](https://github.com/hideyukiMORI/nene2-node/issues/75) | **Sandbox:** `../nene2-node-FT/ft131-throttle-jwt-sub/`
 

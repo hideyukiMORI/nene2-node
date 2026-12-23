@@ -17,7 +17,7 @@ closed ──(N consecutive failures)──▶ open ──(resetTimeoutMs elapse
   half-open ──(probe fails)──▶ open
 ```
 
-| State         | Behaviour                                                                  |
+| State         | Behavior                                                                   |
 | ------------- | -------------------------------------------------------------------------- |
 | **closed**    | Calls pass through. `failureThreshold` consecutive failures → open.        |
 | **open**      | Calls rejected immediately (`CircuitOpenError`) until the timeout elapses. |

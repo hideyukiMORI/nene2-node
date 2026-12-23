@@ -1,4 +1,4 @@
-# Field trial report — FT6: Bearer JWT
+# Field Trial report — FT6: Bearer JWT
 
 **Date:** 2026-05-22 | **Issue:** [#29](https://github.com/hideyukiMORI/nene2-node/issues/29) | **Security:** required | **Adversarial:** N/A
 

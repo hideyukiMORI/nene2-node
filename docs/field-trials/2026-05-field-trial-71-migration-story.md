@@ -1,4 +1,4 @@
-# Field trial report — FT71: Migration story (app-owned vs framework)
+# Field Trial report — FT71: Migration story (app-owned vs framework)
 
 **Date:** 2026-05-22 | **Issue:** [#54](https://github.com/hideyukiMORI/nene2-node/issues/54) (parent [#29](https://github.com/hideyukiMORI/nene2-node/issues/29)) | **Security:** N/A | **Adversarial:** N/A
 

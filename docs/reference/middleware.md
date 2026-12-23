@@ -33,7 +33,7 @@ Throws an `Error` when created with `*` in `allowedOrigins` or a `maxAgeSeconds`
 - A preflight (`OPTIONS` with `Origin` and `Access-Control-Request-Method`) is answered at once with
   `204` and `Vary: Origin`. The `Access-Control-Allow-*` and `Access-Control-Max-Age` headers are
   added only when the origin is allowed. Later middleware and routes do not run.
-- Other requests run normally; afterwards `Vary: Origin` is set, and for an allowed origin the
+- Other requests run normally; afterward `Vary: Origin` is set, and for an allowed origin the
   `Access-Control-Allow-Origin`, `-Methods`, `-Headers` (and `-Credentials` when enabled) headers are added.
 
 ## Request logging

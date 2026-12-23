@@ -1,4 +1,4 @@
-# Field trial report — FT140: Throttle storage from env (D2)
+# Field Trial report — FT140: Throttle storage from env (D2)
 
 **Date:** 2026-05-22 | **Issue:** [#79](https://github.com/hideyukiMORI/nene2-node/issues/79)
 

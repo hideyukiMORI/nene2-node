@@ -1,4 +1,4 @@
-# Field trial report — FT20: OpenAPI contract fixtures
+# Field Trial report — FT20: OpenAPI contract fixtures
 
 **Date:** 2026-05-22 | **Issue:** [#29](https://github.com/hideyukiMORI/nene2-node/issues/29) | **Security:** N/A | **Adversarial:** required
 

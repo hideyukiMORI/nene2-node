@@ -1,4 +1,4 @@
-# Field trial report — FT42: Package export surface
+# Field Trial report — FT42: Package export surface
 
 **Date:** 2026-05-22 | **Issue:** [#29](https://github.com/hideyukiMORI/nene2-node/issues/29) | **Security:** required | **Adversarial:** N/A
 

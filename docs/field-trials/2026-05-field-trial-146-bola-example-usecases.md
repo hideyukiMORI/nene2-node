@@ -1,4 +1,4 @@
-# Field trial report — FT146: BOLA in example note/tag UseCases (D4)
+# Field Trial report — FT146: BOLA in example note/tag UseCases (D4)
 
 **Date:** 2026-05-22 | **Issue:** [#98](https://github.com/hideyukiMORI/nene2-node/issues/98) | **Difficulty:** D4
 
